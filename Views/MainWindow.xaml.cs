@@ -9,27 +9,45 @@ namespace PrismOS.Views;
 
 public partial class MainWindow : Window
 {
+    private readonly LightingViewModel _lightingViewModel;
+    private readonly DevicesViewModel _devicesViewModel;
+
     public MainWindow()
     {
         InitializeComponent();
 
-        var lightingService = new PreviewLightingService();
-        DataContext = new LightingViewModel(lightingService);
-        DevicesPage.DataContext = new DevicesViewModel(lightingService);
+        var lightingService = new HardwareLightingService();
+        _lightingViewModel = new LightingViewModel(lightingService);
+        _devicesViewModel = new DevicesViewModel(lightingService);
+        DataContext = _lightingViewModel;
+        DevicesPage.DataContext = _devicesViewModel;
+
         var themeService = new ThemeService(Application.Current);
         SettingsPage.ThemeSelected += themeService.SetTheme;
         SettingsPage.AccentColorSelected += themeService.SetAccentColor;
         themeService.SetTheme(ThemeMode.System);
-        Closed += (_, _) => themeService.Dispose();
+        Closed += (_, _) =>
+        {
+            themeService.Dispose();
+            lightingService.Dispose();
+        };
     }
 
-    private void ShowLighting_Click(object sender, RoutedEventArgs e)
+    private void ShowOverview_Click(object sender, RoutedEventArgs e)
     {
-        ShowPage(LightingPage, "Iluminação", LightingNavButton);
+        _lightingViewModel.RefreshData();
+        ShowPage(OverviewPage, "Visão geral", OverviewNavButton);
+    }
+
+    private void ShowScenes_Click(object sender, RoutedEventArgs e)
+    {
+        _lightingViewModel.RefreshData();
+        ShowPage(ScenesPage, "Cenas", ScenesNavButton);
     }
 
     private void ShowDevices_Click(object sender, RoutedEventArgs e)
     {
+        _devicesViewModel.Refresh();
         ShowPage(DevicesPage, "Dispositivos", DevicesNavButton);
     }
 
@@ -40,10 +58,12 @@ public partial class MainWindow : Window
 
     private void ShowPage(FrameworkElement page, string title, Button activeButton)
     {
-        LightingPage.Visibility = page == LightingPage ? Visibility.Visible : Visibility.Collapsed;
+        OverviewPage.Visibility = page == OverviewPage ? Visibility.Visible : Visibility.Collapsed;
+        ScenesPage.Visibility = page == ScenesPage ? Visibility.Visible : Visibility.Collapsed;
         DevicesPage.Visibility = page == DevicesPage ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = page == SettingsPage ? Visibility.Visible : Visibility.Collapsed;
-        LightingNavIndicator.Visibility = activeButton == LightingNavButton ? Visibility.Visible : Visibility.Collapsed;
+        OverviewNavIndicator.Visibility = activeButton == OverviewNavButton ? Visibility.Visible : Visibility.Collapsed;
+        ScenesNavIndicator.Visibility = activeButton == ScenesNavButton ? Visibility.Visible : Visibility.Collapsed;
         DevicesNavIndicator.Visibility = activeButton == DevicesNavButton ? Visibility.Visible : Visibility.Collapsed;
         SettingsNavIndicator.Visibility = activeButton == SettingsNavButton ? Visibility.Visible : Visibility.Collapsed;
         PageTitle.Text = title;
@@ -76,7 +96,7 @@ public partial class MainWindow : Window
 
     private void ActivateNavigationButton(Button activeButton)
     {
-        foreach (var button in new[] { LightingNavButton, DevicesNavButton, SettingsNavButton })
+        foreach (var button in new[] { OverviewNavButton, ScenesNavButton, DevicesNavButton, SettingsNavButton })
         {
             button.ClearValue(BackgroundProperty);
             button.ClearValue(ForegroundProperty);

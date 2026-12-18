@@ -2,8 +2,10 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Data;
+using System.Windows.Input;
 using PrismOS.Models;
 using PrismOS.Services;
+using PrismOS.Commands;
 
 namespace PrismOS.ViewModels;
 
@@ -11,12 +13,37 @@ public sealed class DevicesViewModel : INotifyPropertyChanged
 {
     private string _searchText = string.Empty;
     private string _selectedFilter = "Todos";
+    private readonly ILightingService _lightingService;
+    private readonly RelayCommand _refreshCommand;
+    private readonly RelayCommand _addDeviceCommand;
+    private readonly RelayCommand _removeDeviceCommand;
 
     public DevicesViewModel(ILightingService lightingService)
     {
         ArgumentNullException.ThrowIfNull(lightingService);
+        _lightingService = lightingService;
+        _refreshCommand = new RelayCommand(_ => Refresh());
+        _addDeviceCommand = new RelayCommand(parameter =>
+        {
+            if (parameter is LightingDevice device)
+            {
+                _lightingService.AddDevice(device);
+                Refresh();
+            }
+        });
+        _removeDeviceCommand = new RelayCommand(parameter =>
+        {
+            if (parameter is LightingDevice device)
+            {
+                _lightingService.RemoveDevice(device);
+                Refresh();
+            }
+        });
 
         Devices = new ObservableCollection<LightingDevice>(lightingService.GetDevices());
+        DetectedDevices = new ObservableCollection<LightingDevice>(lightingService.GetDetectedDevices());
+        SceneOptions = [];
+        RefreshSceneOptions();
         VisibleDevices = CollectionViewSource.GetDefaultView(Devices);
         VisibleDevices.Filter = MatchesFilter;
     }
@@ -25,7 +52,17 @@ public sealed class DevicesViewModel : INotifyPropertyChanged
 
     public ObservableCollection<LightingDevice> Devices { get; }
 
+    public ObservableCollection<LightingDevice> DetectedDevices { get; }
+
+    public ObservableCollection<LightingScene> SceneOptions { get; }
+
     public ICollectionView VisibleDevices { get; }
+
+    public ICommand RefreshCommand => _refreshCommand;
+
+    public ICommand AddDeviceCommand => _addDeviceCommand;
+
+    public ICommand RemoveDeviceCommand => _removeDeviceCommand;
 
     public IReadOnlyList<string> Filters { get; } = ["Todos", "Conectados", "Desconectados"];
 
@@ -33,7 +70,61 @@ public sealed class DevicesViewModel : INotifyPropertyChanged
 
     public int ActiveDeviceCount => Devices.Count(device => device.IsConnected);
 
-    public int ZoneCount => Devices.Select(device => device.Zone).Distinct().Count();
+    public int ZoneCount => Devices.Sum(device => device.ZoneCount);
+
+    public void AssignScene(LightingDevice device, string sceneId)
+    {
+        _lightingService.AssignScene(device, sceneId);
+        Refresh();
+    }
+
+    public void Refresh()
+    {
+        _lightingService.Refresh();
+        RefreshSceneOptions();
+        Devices.Clear();
+        foreach (var device in _lightingService.GetDevices())
+        {
+            Devices.Add(device);
+        }
+        DetectedDevices.Clear();
+        foreach (var device in _lightingService.GetDetectedDevices())
+        {
+            DetectedDevices.Add(device);
+        }
+        VisibleDevices.Refresh();
+        OnPropertyChanged(nameof(TotalDeviceCount));
+        OnPropertyChanged(nameof(ActiveDeviceCount));
+        OnPropertyChanged(nameof(ZoneCount));
+    }
+
+    private void RefreshSceneOptions()
+    {
+        var updatedOptions = new List<LightingScene>
+        {
+            new(string.Empty, "Sem cena", "Sem cena", "#000000", 0)
+        };
+        updatedOptions.AddRange(_lightingService.GetScenes());
+
+        if (SceneOptions.Count == updatedOptions.Count &&
+            SceneOptions.Select(option => option.Id).SequenceEqual(updatedOptions.Select(option => option.Id)))
+        {
+            for (var index = 0; index < updatedOptions.Count; index++)
+            {
+                if (SceneOptions[index] != updatedOptions[index])
+                {
+                    SceneOptions[index] = updatedOptions[index];
+                }
+            }
+            return;
+        }
+
+        SceneOptions.Clear();
+        foreach (var option in updatedOptions)
+        {
+            SceneOptions.Add(option);
+        }
+    }
 
     public string SearchText
     {

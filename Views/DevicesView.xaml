@@ -13,12 +13,6 @@
                     <TextBlock Text="Organize e acompanhe toda a iluminação do seu espaço."
                                FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,5,0,0"/>
                 </StackPanel>
-                <Button HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource ActionButtonStyle}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/>
-                        <TextBlock Text="Conectar dispositivo"/>
-                    </StackPanel>
-                </Button>
             </Grid>
 
             <UniformGrid Columns="3" Margin="0,0,0,18">
@@ -80,6 +74,70 @@
                 </Grid>
             </Border>
 
+            <Border Style="{StaticResource CardStyle}" Padding="14" Margin="0,0,0,16">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="Dispositivos encontrados" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="Clique em um dispositivo para adicioná-lo ao seu ambiente"
+                                       FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding DetectedDevices.Count, StringFormat={}{0} encontrados}"
+                                   FontSize="10" Foreground="{DynamicResource TextMutedBrush}"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding DetectedDevices}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Command="{Binding DataContext.AddDeviceCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}" Background="Transparent" BorderThickness="0"
+                                        Padding="0" Margin="0,0,0,8" Cursor="Hand">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="DetectedDeviceBorder" Background="{DynamicResource ControlInsetBrush}"
+                                                    CornerRadius="9" Padding="10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="40"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="24"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="36" Height="36" CornerRadius="9" Background="{DynamicResource IconTileBrush}">
+                                            <TextBlock Text="{Binding IconGlyph}" FontFamily="Segoe MDL2 Assets"
+                                                       Foreground="{DynamicResource IconForegroundBrush}"
+                                                       FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0">
+                                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Manufacturer}" FontSize="9"
+                                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"/>
+                                            <TextBlock Text="{Binding Zone}" FontSize="8"
+                                                       Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="&#xE710;" FontFamily="Segoe MDL2 Assets"
+                                                   Foreground="{DynamicResource AccentTextBrush}" FontSize="13"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="DetectedDeviceBorder" Property="Background"
+                                                            Value="{DynamicResource SurfaceHoverBrush}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsPressed" Value="True">
+                                                    <Setter TargetName="DetectedDeviceBorder" Property="Opacity" Value="0.75"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
             <Grid Margin="0,0,0,12">
                 <StackPanel>
                     <TextBlock Text="Todos os dispositivos" FontSize="15" FontWeight="SemiBold"/>
@@ -102,7 +160,8 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
                                 <Grid>
@@ -151,9 +210,24 @@
                                     </Grid>
                                 </Border>
 
-                                <Grid Grid.Row="3" Margin="0,14,0,0">
+                                <Grid Grid.Row="3" Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Cena" FontSize="10" Foreground="{DynamicResource TextMutedBrush}"
+                                               VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <ComboBox Grid.Column="1" ItemsSource="{Binding DataContext.SceneOptions, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                              DisplayMemberPath="Name" SelectedValuePath="Id" SelectedValue="{Binding SceneId, Mode=OneWay}"
+                                              SelectionChanged="SceneSelector_SelectionChanged"
+                                              Background="{DynamicResource ControlInsetBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                                              BorderBrush="{DynamicResource ControlBorderBrush}" Padding="7,4" FontSize="10"/>
+                                </Grid>
+
+                                <Grid Grid.Row="4" Margin="0,10,0,0">
                                     <TextBlock Text="{Binding Zone, StringFormat={}Local: {0}}" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
-                                    <Button Content="Detalhes  &#xE72A;" FontFamily="Segoe UI, Segoe MDL2 Assets"
+                                    <Button Content="Remover" Command="{Binding DataContext.RemoveDeviceCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" FontFamily="Segoe UI"
                                             Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentTextBrush}"
                                             FontSize="10" HorizontalAlignment="Right" Padding="4,2"/>
                                 </Grid>

@@ -1,0 +1,19 @@
+PawnIO 2.2.0
+Copyright (C) 2026 namazso
+License: GNU General Public License version 2 or later, with the PawnIO linking exception.
+Source: https://github.com/namazso/PawnIO
+Setup source/project: https://github.com/namazso/PawnIO.Setup
+Official signed installer: https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0
+Installer SHA-256: 1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032
+
+PawnIO Modules 0.2.12 - SmbusPIIX4.bin
+Copyright (C) 2025 Steve-Tech
+License: GNU Lesser General Public License version 2.1 or later.
+Source: https://github.com/namazso/PawnIO.Modules
+Official release archive: https://github.com/namazso/PawnIO.Modules/releases/tag/0.2.12
+Release archive SHA-256: 09698897CE19B92F1043A2E322CFCF0B1FE823E0B576971B178A65244FB0AF9D
+Extracted module SHA-256: 91F9B4B1C39E3D399CE48477A89D8F6BD3E58A2241064A4DAEC3A1513DFF56E5
+
+The PawnIO installer is launched only for a detected ASRock B450M Steel Legend
+when the driver device is absent. Windows displays its standard UAC prompt and
+the official interactive installer; installation is never silent.

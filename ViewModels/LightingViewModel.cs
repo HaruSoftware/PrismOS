@@ -11,85 +11,306 @@ namespace PrismOS.ViewModels;
 
 public sealed class LightingViewModel : INotifyPropertyChanged
 {
-    private double _brightness = 78;
-    private LightingColorOption _selectedColor;
+    private readonly ILightingService _lightingService;
+    private LightingScene? _selectedScene;
+    private string _sceneName = string.Empty;
+    private string _sceneDescription = string.Empty;
+    private Color _sceneColor = Colors.White;
+    private int _sceneAlpha = 100;
+    private LightingEffect _sceneEffect;
+    private double _scenePeriodSeconds = 1;
 
     public LightingViewModel(ILightingService lightingService)
     {
         ArgumentNullException.ThrowIfNull(lightingService);
+        _lightingService = lightingService;
 
-        Devices = new ObservableCollection<LightingDevice>(lightingService.GetDevices());
-        ColorOptions =
+        Devices = new ObservableCollection<LightingDevice>();
+        DeviceSummaries = new ObservableCollection<LightingDeviceSummary>();
+        Scenes = new ObservableCollection<LightingScene>(lightingService.GetScenes());
+        SceneColorOptions =
         [
-            new(Color.FromRgb(0x9B, 0x7B, 0xFF), isSelected: true),
-            new(Color.FromRgb(0x54, 0xC8, 0xFF)),
+            new(Color.FromRgb(0xD8, 0xE8, 0xFF)),
+            new(Color.FromRgb(0x54, 0xA8, 0xFF)),
             new(Color.FromRgb(0x52, 0xD6, 0xA0)),
             new(Color.FromRgb(0xFF, 0xB4, 0x5F)),
-            new(Color.FromRgb(0xFF, 0x6F, 0x91))
+            new(Color.FromRgb(0xFF, 0x6F, 0x91)),
+            new(Color.FromRgb(0x9B, 0x7B, 0xFF))
         ];
-        _selectedColor = ColorOptions[0];
-        SelectColorCommand = new RelayCommand(SelectColor);
+        EffectOptions =
+        [
+            new(LightingEffect.Static, "Estática"),
+            new(LightingEffect.Breathing, "Respiração"),
+            new(LightingEffect.Wave, "Onda"),
+            new(LightingEffect.Rainbow, "Arco-íris"),
+            new(LightingEffect.Pulse, "Pulsar"),
+            new(LightingEffect.ColorCycle, "Ciclo de cores"),
+            new(LightingEffect.Sparkle, "Brilho aleatório"),
+            new(LightingEffect.Comet, "Cometa")
+        ];
+
+        SelectSceneCommand = new RelayCommand(SelectScene);
+        SelectSceneColorCommand = new RelayCommand(SelectSceneColor);
+        SaveSceneCommand = new RelayCommand(_ => SaveScene());
+        ApplySceneToAllCommand = new RelayCommand(_ => ApplySceneToAll());
+        RefreshData();
+        SelectedScene = Scenes.FirstOrDefault();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public ObservableCollection<LightingDevice> Devices { get; }
 
-    public ObservableCollection<LightingColorOption> ColorOptions { get; }
+    public ObservableCollection<LightingDeviceSummary> DeviceSummaries { get; }
 
-    public ICommand SelectColorCommand { get; }
+    public ObservableCollection<LightingScene> Scenes { get; }
 
-    public int ActiveDeviceCount => Devices.Count;
+    public ObservableCollection<LightingColorOption> SceneColorOptions { get; }
 
-    public double Brightness
+    public IReadOnlyList<LightingEffectChoice> EffectOptions { get; }
+
+    public ICommand SelectSceneCommand { get; }
+
+    public ICommand SelectSceneColorCommand { get; }
+
+    public ICommand SaveSceneCommand { get; }
+
+    public ICommand ApplySceneToAllCommand { get; }
+
+    public LightingScene? SelectedScene
     {
-        get => _brightness;
+        get => _selectedScene;
         set
         {
-            var valueWithinRange = Math.Clamp(value, 0, 100);
-            if (Math.Abs(_brightness - valueWithinRange) < double.Epsilon)
+            if (ReferenceEquals(_selectedScene, value))
             {
                 return;
             }
 
-            _brightness = valueWithinRange;
+            _selectedScene = value;
+            OnPropertyChanged();
+            LoadSelectedScene();
+        }
+    }
+
+    public string SceneName
+    {
+        get => _sceneName;
+        set
+        {
+            if (_sceneName == value)
+            {
+                return;
+            }
+
+            _sceneName = value;
             OnPropertyChanged();
         }
     }
 
-    public Brush GlowBrush
+    public string SceneDescription
     {
-        get
+        get => _sceneDescription;
+        set
         {
-            var color = _selectedColor.Color;
-            return new RadialGradientBrush
+            if (_sceneDescription == value)
             {
-                GradientStops = new GradientStopCollection
-                {
-                    new(color, 0),
-                    new(Color.FromRgb(
-                        (byte)(color.R * 0.45),
-                        (byte)(color.G * 0.45),
-                        (byte)(color.B * 0.45)), 0.55),
-                    new(Color.FromRgb(23, 34, 49), 1)
-                }
-            };
+                return;
+            }
+
+            _sceneDescription = value;
+            OnPropertyChanged();
         }
     }
 
-    private void SelectColor(object? parameter)
+    public Color SceneColor
     {
-        if (parameter is not LightingColorOption selectedColor ||
-            !ColorOptions.Contains(selectedColor) ||
-            ReferenceEquals(selectedColor, _selectedColor))
+        get => _sceneColor;
+        private set
+        {
+            if (_sceneColor == value)
+            {
+                return;
+            }
+
+            _sceneColor = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(SceneColorBrush));
+            UpdateSelectedColor();
+        }
+    }
+
+    public Brush SceneColorBrush => new SolidColorBrush(SceneColor);
+
+    public int SceneAlpha
+    {
+        get => _sceneAlpha;
+        set
+        {
+            var boundedValue = Math.Clamp(value, 0, 100);
+            if (_sceneAlpha == boundedValue)
+            {
+                return;
+            }
+
+            _sceneAlpha = boundedValue;
+            OnPropertyChanged();
+        }
+    }
+
+    public LightingEffect SceneEffect
+    {
+        get => _sceneEffect;
+        set
+        {
+            if (_sceneEffect == value)
+            {
+                return;
+            }
+
+            _sceneEffect = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public double ScenePeriodSeconds
+    {
+        get => _scenePeriodSeconds;
+        set
+        {
+            var boundedValue = Math.Clamp(value, 0.1, 60);
+            if (Math.Abs(_scenePeriodSeconds - boundedValue) < 0.001)
+            {
+                return;
+            }
+
+            _scenePeriodSeconds = boundedValue;
+            OnPropertyChanged();
+        }
+    }
+
+    public int TotalDeviceCount => Devices.Count;
+
+    public int ConnectedDeviceCount => Devices.Count(device => device.IsConnected);
+
+    public int AssignedDeviceCount => Devices.Count(device => !string.IsNullOrWhiteSpace(device.SceneId));
+
+    public int SceneCount => Scenes.Count;
+
+    public void RefreshData()
+    {
+        _lightingService.Refresh();
+        Devices.Clear();
+        foreach (var device in _lightingService.GetDevices())
+        {
+            Devices.Add(device);
+        }
+
+        DeviceSummaries.Clear();
+        foreach (var device in Devices)
+        {
+            var sceneName = Scenes.FirstOrDefault(scene => scene.Id == device.SceneId)?.Name ?? "Sem cena";
+            DeviceSummaries.Add(new LightingDeviceSummary(
+                device.Name,
+                device.Manufacturer,
+                device.ConnectionLabel,
+                sceneName,
+                device.IsConnected));
+        }
+
+        OnPropertyChanged(nameof(TotalDeviceCount));
+        OnPropertyChanged(nameof(ConnectedDeviceCount));
+        OnPropertyChanged(nameof(AssignedDeviceCount));
+    }
+
+    private void SelectScene(object? parameter)
+    {
+        if (parameter is LightingScene scene)
+        {
+            SelectedScene = Scenes.FirstOrDefault(item => item.Id == scene.Id);
+        }
+    }
+
+    private void SelectSceneColor(object? parameter)
+    {
+        if (parameter is LightingColorOption option && SceneColorOptions.Contains(option))
+        {
+            SceneColor = option.Color;
+        }
+    }
+
+    private void LoadSelectedScene()
+    {
+        if (_selectedScene is null)
         {
             return;
         }
 
-        _selectedColor.IsSelected = false;
-        _selectedColor = selectedColor;
-        _selectedColor.IsSelected = true;
-        OnPropertyChanged(nameof(GlowBrush));
+        SceneName = _selectedScene.Name;
+        SceneDescription = _selectedScene.Description;
+        SceneColor = _selectedScene.Color;
+        SceneAlpha = _selectedScene.Alpha;
+        SceneEffect = _selectedScene.Effect;
+        ScenePeriodSeconds = _selectedScene.PeriodMilliseconds / 1000d;
+    }
+
+    private void SaveScene()
+    {
+        if (SelectedScene is null || string.IsNullOrWhiteSpace(SceneName))
+        {
+            return;
+        }
+
+        var updatedScene = SelectedScene with
+        {
+            Name = SceneName.Trim(),
+            Description = SceneDescription.Trim(),
+            ColorHex = $"#{SceneColor.R:X2}{SceneColor.G:X2}{SceneColor.B:X2}",
+            Alpha = SceneAlpha,
+            Effect = SceneEffect,
+            PeriodMilliseconds = (int)Math.Round(ScenePeriodSeconds * 1000)
+        };
+        _lightingService.SaveScene(updatedScene);
+        RefreshScenes();
+        SelectedScene = Scenes.First(scene => scene.Id == updatedScene.Id);
+        RefreshData();
+    }
+
+    private void ApplySceneToAll()
+    {
+        if (SelectedScene is null)
+        {
+            return;
+        }
+
+        SaveScene();
+        _lightingService.ApplySceneToAll(SelectedScene.Id);
+        RefreshData();
+    }
+
+    private void RefreshScenes()
+    {
+        var selectedId = SelectedScene?.Id;
+        Scenes.Clear();
+        foreach (var scene in _lightingService.GetScenes())
+        {
+            Scenes.Add(scene);
+        }
+
+        OnPropertyChanged(nameof(SceneCount));
+        if (selectedId is not null)
+        {
+            _selectedScene = Scenes.FirstOrDefault(scene => scene.Id == selectedId);
+            OnPropertyChanged(nameof(SelectedScene));
+        }
+    }
+
+    private void UpdateSelectedColor()
+    {
+        foreach (var option in SceneColorOptions)
+        {
+            option.IsSelected = option.Color == SceneColor;
+        }
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>

@@ -6,7 +6,11 @@ public sealed record LightingDevice(
     string Zone,
     string IconGlyph,
     bool IsConnected,
-    int Brightness)
+    int Brightness,
+    string Id = "",
+    bool IsSaved = false,
+    string SceneId = "",
+    int ZoneCount = 1)
 {
     public string ConnectionLabel => IsConnected ? "Conectado" : "Desconectado";
 }

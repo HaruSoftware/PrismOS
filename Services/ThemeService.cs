@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Media;
 using Microsoft.Win32;
+using ModernWpf;
 using PrismOS.Models;
 
 namespace PrismOS.Services;
@@ -10,6 +12,7 @@ public sealed class ThemeService : IDisposable
     private const string LightThemePath = "Resources/Themes/Light.xaml";
     private const string PersonalizationKey = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
     private readonly Application _application;
+    private Color _accentColor = Color.FromRgb(0x79, 0x59, 0xE8);
     private ThemeMode _mode = ThemeMode.System;
     private bool _disposed;
 
@@ -25,6 +28,17 @@ public sealed class ThemeService : IDisposable
         ApplyResolvedTheme();
     }
 
+    public void SetAccentColor(Color color)
+    {
+        if (_accentColor == color)
+        {
+            return;
+        }
+
+        _accentColor = color;
+        ApplyAccentResources(IsResolvedThemeLight());
+    }
+
     public void Dispose()
     {
         if (_disposed)
@@ -38,12 +52,14 @@ public sealed class ThemeService : IDisposable
 
     private void ApplyResolvedTheme()
     {
-        var useLightTheme = _mode switch
+        ThemeManager.Current.ApplicationTheme = _mode switch
         {
-            ThemeMode.Light => true,
-            ThemeMode.Dark => false,
-            _ => IsSystemUsingLightTheme()
+            ThemeMode.Light => ModernWpf.ApplicationTheme.Light,
+            ThemeMode.Dark => ModernWpf.ApplicationTheme.Dark,
+            _ => null
         };
+
+        var useLightTheme = IsResolvedThemeLight();
         var themePath = useLightTheme ? LightThemePath : DarkThemePath;
         var dictionaries = _application.Resources.MergedDictionaries;
         var themeIndex = FindThemeDictionaryIndex(dictionaries);
@@ -57,7 +73,47 @@ public sealed class ThemeService : IDisposable
         {
             Source = new Uri(themePath, UriKind.Relative)
         };
+
+        ApplyAccentResources(useLightTheme);
     }
+
+    private bool IsResolvedThemeLight() => _mode switch
+    {
+        ThemeMode.Light => true,
+        ThemeMode.Dark => false,
+        _ => IsSystemUsingLightTheme()
+    };
+
+    private void ApplyAccentResources(bool useLightTheme)
+    {
+        ThemeManager.Current.AccentColor = _accentColor;
+
+        var accentText = Blend(_accentColor, useLightTheme ? Colors.Black : Colors.White, 0.18);
+        var accentSoft = Blend(_accentColor, useLightTheme ? Colors.White : Colors.Black, useLightTheme ? 0.9 : 0.76);
+        var actionAccent = useLightTheme ? Blend(_accentColor, Colors.Black, 0.12) : _accentColor;
+
+        SetBrush("AccentBrush", _accentColor);
+        SetBrush("NavActiveBrush", accentSoft);
+        SetBrush("NavActiveTextBrush", accentText);
+        SetBrush("NavIndicatorBrush", _accentColor);
+        SetBrush("IconTileBrush", accentSoft);
+        SetBrush("IconForegroundBrush", accentText);
+        SetBrush("AccentSoftBrush", accentSoft);
+        SetBrush("AccentTextBrush", accentText);
+        SetBrush("ActionAccentBrush", actionAccent);
+        SetBrush("ActionAccentBorderBrush", _accentColor);
+    }
+
+    private void SetBrush(string key, Color color)
+    {
+        _application.Resources[key] = new SolidColorBrush(color);
+    }
+
+    private static Color Blend(Color color, Color overlay, double amount) =>
+        Color.FromRgb(
+            (byte)(color.R * (1 - amount) + overlay.R * amount),
+            (byte)(color.G * (1 - amount) + overlay.G * amount),
+            (byte)(color.B * (1 - amount) + overlay.B * amount));
 
     private static bool IsSystemUsingLightTheme()
     {

@@ -56,4 +56,37 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <Style x:Key="AccentSwatchStyle" TargetType="RadioButton">
+        <Setter Property="Width" Value="76"/>
+        <Setter Property="Margin" Value="0,0,18,8"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <StackPanel>
+                        <Border x:Name="SwatchBorder" Width="42" Height="42" CornerRadius="21"
+                                Background="{TemplateBinding Foreground}"
+                                BorderBrush="{DynamicResource ControlBorderBrush}" BorderThickness="1"
+                                HorizontalAlignment="Center">
+                            <TextBlock x:Name="SelectedMark" Text="&#xE73E;" FontFamily="Segoe MDL2 Assets"
+                                       FontSize="13" Foreground="White" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" Visibility="Collapsed"/>
+                        </Border>
+                        <ContentPresenter HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="SwatchBorder" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/>
+                            <Setter TargetName="SwatchBorder" Property="BorderThickness" Value="3"/>
+                            <Setter TargetName="SelectedMark" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="SwatchBorder" Property="Opacity" Value="0.82"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

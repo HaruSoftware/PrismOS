@@ -55,19 +55,19 @@
                         </Button>
                         <Button x:Name="LightingNavButton" Background="{DynamicResource NavActiveBrush}" Foreground="{DynamicResource NavActiveTextBrush}" Style="{StaticResource NavButtonStyle}" Click="ShowLighting_Click">
                             <StackPanel Orientation="Horizontal">
+                                <Border x:Name="LightingNavIndicator" Width="3" Height="20" Background="{DynamicResource NavIndicatorBrush}" CornerRadius="2" Margin="0,0,10,0"/>
                                 <TextBlock Text="&#xE793;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="29" VerticalAlignment="Center"/>
                                 <TextBlock Text="Iluminação" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                                <Border x:Name="LightingNavIndicator" Width="3" Height="20" Background="{DynamicResource NavIndicatorBrush}" CornerRadius="2" HorizontalAlignment="Right" Margin="18,0,0,0"/>
                             </StackPanel>
                         </Button>
                         <Button x:Name="DevicesNavButton" Style="{StaticResource NavButtonStyle}" Click="ShowDevices_Click">
                             <StackPanel Orientation="Horizontal">
+                                <Border x:Name="DevicesNavIndicator" Width="3" Height="20" Background="{DynamicResource NavIndicatorBrush}" CornerRadius="2" Visibility="Collapsed" Margin="0,0,10,0"/>
                                 <TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="29" VerticalAlignment="Center"/>
                                 <TextBlock Text="Dispositivos" VerticalAlignment="Center"/>
                                 <Border Background="{DynamicResource ControlInsetBrush}" CornerRadius="8" Padding="6,2" Margin="14,0,0,0">
                                     <TextBlock Text="{Binding ActiveDeviceCount}" FontSize="10" Foreground="{DynamicResource TextMutedBrush}"/>
                                 </Border>
-                                <Border x:Name="DevicesNavIndicator" Width="3" Height="20" Background="{DynamicResource NavIndicatorBrush}" CornerRadius="2" Visibility="Collapsed" Margin="12,0,0,0"/>
                             </StackPanel>
                         </Button>
                         <Button Style="{StaticResource NavButtonStyle}">
@@ -77,8 +77,9 @@
                             </StackPanel>
                         </Button>
                         <TextBlock Text="PREFERÊNCIAS" FontSize="9" Foreground="{DynamicResource SidebarLabelBrush}" Margin="4,28,0,10"/>
-                        <Button Style="{StaticResource NavButtonStyle}">
+                        <Button x:Name="SettingsNavButton" Style="{StaticResource NavButtonStyle}" Click="ShowSettings_Click">
                             <StackPanel Orientation="Horizontal">
+                                <Border x:Name="SettingsNavIndicator" Width="3" Height="20" Background="{DynamicResource NavIndicatorBrush}" CornerRadius="2" Visibility="Collapsed" Margin="0,0,10,0"/>
                                 <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="29" VerticalAlignment="Center"/>
                                 <TextBlock Text="Configurações" VerticalAlignment="Center"/>
                             </StackPanel>
@@ -128,14 +129,6 @@
                         <TextBlock x:Name="PageTitle" Text="Iluminação" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
-                        <ComboBox x:Name="ThemeSelector" Width="112" Height="30" Margin="0,0,8,0"
-                                  SelectedIndex="2" SelectionChanged="ThemeSelector_SelectionChanged"
-                                  Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
-                                  BorderBrush="{DynamicResource BorderBrush}" FontSize="10" Padding="6,3">
-                            <ComboBoxItem Content="Sistema" Tag="System"/>
-                            <ComboBoxItem Content="Claro" Tag="Light"/>
-                            <ComboBoxItem Content="Escuro" Tag="Dark"/>
-                        </ComboBox>
                         <Button Width="38" Height="34" Content="&#xE921;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Background="Transparent" BorderThickness="0" Click="Minimize_Click"/>
                         <Button Width="38" Height="34" Content="&#xE922;" FontFamily="Segoe MDL2 Assets" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" Background="Transparent" BorderThickness="0" Click="Maximize_Click"/>
                         <Button Width="38" Height="34" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Background="Transparent" BorderThickness="0" Click="Close_Click"/>
@@ -379,6 +372,7 @@
                     </StackPanel>
                 </ScrollViewer>
                 <views:DevicesView x:Name="DevicesPage" Visibility="Collapsed"/>
+                <views:SettingsView x:Name="SettingsPage" Visibility="Collapsed"/>
                 </Grid>
             </Grid>
         </Grid>

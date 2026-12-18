@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using PrismOS.Models;
 using PrismOS.Services;
@@ -8,8 +9,6 @@ namespace PrismOS.Views;
 
 public partial class MainWindow : Window
 {
-    private ThemeService? _themeService;
-
     public MainWindow()
     {
         InitializeComponent();
@@ -18,41 +17,37 @@ public partial class MainWindow : Window
         DataContext = new LightingViewModel(lightingService);
         DevicesPage.DataContext = new DevicesViewModel(lightingService);
         var themeService = new ThemeService(Application.Current);
-        _themeService = themeService;
+        SettingsPage.ThemeSelected += themeService.SetTheme;
+        SettingsPage.AccentColorSelected += themeService.SetAccentColor;
         themeService.SetTheme(ThemeMode.System);
         Closed += (_, _) => themeService.Dispose();
     }
 
-    private void ThemeSelector_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
-    {
-        if (_themeService is null ||
-            ThemeSelector.SelectedItem is not System.Windows.Controls.ComboBoxItem { Tag: string modeName } ||
-            !Enum.TryParse<ThemeMode>(modeName, out var themeMode))
-        {
-            return;
-        }
-
-        _themeService.SetTheme(themeMode);
-    }
-
     private void ShowLighting_Click(object sender, RoutedEventArgs e)
     {
-        LightingPage.Visibility = Visibility.Visible;
-        DevicesPage.Visibility = Visibility.Collapsed;
-        LightingNavIndicator.Visibility = Visibility.Visible;
-        DevicesNavIndicator.Visibility = Visibility.Collapsed;
-        PageTitle.Text = "Iluminação";
-        ActivateNavigationButton(LightingNavButton, DevicesNavButton);
+        ShowPage(LightingPage, "Iluminação", LightingNavButton);
     }
 
     private void ShowDevices_Click(object sender, RoutedEventArgs e)
     {
-        LightingPage.Visibility = Visibility.Collapsed;
-        DevicesPage.Visibility = Visibility.Visible;
-        LightingNavIndicator.Visibility = Visibility.Collapsed;
-        DevicesNavIndicator.Visibility = Visibility.Visible;
-        PageTitle.Text = "Dispositivos";
-        ActivateNavigationButton(DevicesNavButton, LightingNavButton);
+        ShowPage(DevicesPage, "Dispositivos", DevicesNavButton);
+    }
+
+    private void ShowSettings_Click(object sender, RoutedEventArgs e)
+    {
+        ShowPage(SettingsPage, "Configurações", SettingsNavButton);
+    }
+
+    private void ShowPage(FrameworkElement page, string title, Button activeButton)
+    {
+        LightingPage.Visibility = page == LightingPage ? Visibility.Visible : Visibility.Collapsed;
+        DevicesPage.Visibility = page == DevicesPage ? Visibility.Visible : Visibility.Collapsed;
+        SettingsPage.Visibility = page == SettingsPage ? Visibility.Visible : Visibility.Collapsed;
+        LightingNavIndicator.Visibility = activeButton == LightingNavButton ? Visibility.Visible : Visibility.Collapsed;
+        DevicesNavIndicator.Visibility = activeButton == DevicesNavButton ? Visibility.Visible : Visibility.Collapsed;
+        SettingsNavIndicator.Visibility = activeButton == SettingsNavButton ? Visibility.Visible : Visibility.Collapsed;
+        PageTitle.Text = title;
+        ActivateNavigationButton(activeButton);
     }
 
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -79,12 +74,14 @@ public partial class MainWindow : Window
             : WindowState.Maximized;
     }
 
-    private static void ActivateNavigationButton(
-        System.Windows.Controls.Button activeButton,
-        System.Windows.Controls.Button inactiveButton)
+    private void ActivateNavigationButton(Button activeButton)
     {
-        inactiveButton.ClearValue(BackgroundProperty);
-        inactiveButton.ClearValue(ForegroundProperty);
+        foreach (var button in new[] { LightingNavButton, DevicesNavButton, SettingsNavButton })
+        {
+            button.ClearValue(BackgroundProperty);
+            button.ClearValue(ForegroundProperty);
+        }
+
         activeButton.SetResourceReference(BackgroundProperty, "NavActiveBrush");
         activeButton.SetResourceReference(ForegroundProperty, "NavActiveTextBrush");
     }

@@ -1,0 +1,31 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="CanvasBrush" Color="#F3F4F8"/>
+    <SolidColorBrush x:Key="SidebarBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#ECEEF4"/>
+    <SolidColorBrush x:Key="BorderBrush" Color="#E0E2EA"/>
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#202231"/>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#73798D"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#7656E8"/>
+    <SolidColorBrush x:Key="WindowBorderBrush" Color="#D9DBE5"/>
+    <SolidColorBrush x:Key="NavActiveBrush" Color="#F0EBFF"/>
+    <SolidColorBrush x:Key="NavActiveTextBrush" Color="#6845D4"/>
+    <SolidColorBrush x:Key="NavIndicatorBrush" Color="#7959E8"/>
+    <SolidColorBrush x:Key="SidebarLabelBrush" Color="#858A9B"/>
+    <SolidColorBrush x:Key="StatusPanelBrush" Color="#F4F6F8"/>
+    <SolidColorBrush x:Key="StatusPanelTextBrush" Color="#465064"/>
+    <SolidColorBrush x:Key="StatusChipBrush" Color="#E7F7EF"/>
+    <SolidColorBrush x:Key="StatusTextBrush" Color="#237A55"/>
+    <SolidColorBrush x:Key="ControlInsetBrush" Color="#F5F6F9"/>
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="#E1E3EB"/>
+    <SolidColorBrush x:Key="IconTileBrush" Color="#F0EBFF"/>
+    <SolidColorBrush x:Key="IconForegroundBrush" Color="#704DDB"/>
+    <SolidColorBrush x:Key="OnlineBrush" Color="#32A675"/>
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#F0EBFF"/>
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#6845D4"/>
+    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#73798D"/>
+    <SolidColorBrush x:Key="SeparatorBrush" Color="#C6C9D4"/>
+    <SolidColorBrush x:Key="ActionAccentBrush" Color="#7959E8"/>
+    <SolidColorBrush x:Key="ActionAccentBorderBrush" Color="#7959E8"/>
+</ResourceDictionary>

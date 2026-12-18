@@ -1,0 +1,386 @@
+<Window x:Class="PrismOS.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:PrismOS.Views"
+        Title="PrismOS"
+        Width="1360"
+        Height="860"
+        MinWidth="1050"
+        MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        Background="{DynamicResource CanvasBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="Segoe UI">
+    <Border BorderBrush="{DynamicResource WindowBorderBrush}" BorderThickness="1" CornerRadius="12" Background="{DynamicResource CanvasBrush}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="232"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}" CornerRadius="11,0,0,11">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Margin="22,22,18,24">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="34" Height="34" CornerRadius="10">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#B493FF" Offset="0"/>
+                                        <GradientStop Color="#7755EA" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Grid>
+                                    <Ellipse Width="14" Height="14" Stroke="#FFFFFF" StrokeThickness="2"/>
+                                    <Ellipse Width="5" Height="5" Fill="#FFFFFF"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="PrismOS" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <TextBlock Text="DESKTOP CONTROL" FontSize="8" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock Text="WORKSPACE" FontSize="9" Foreground="{DynamicResource SidebarLabelBrush}" Margin="4,34,0,10"/>
+                        <Button Style="{StaticResource NavButtonStyle}" Click="ShowLighting_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE80F;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="29" VerticalAlignment="Center"/>
+                                <TextBlock Text="Visão geral" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="LightingNavButton" Background="{DynamicResource NavActiveBrush}" Foreground="{DynamicResource NavActiveTextBrush}" Style="{StaticResource NavButtonStyle}" Click="ShowLighting_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE793;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="29" VerticalAlignment="Center"/>
+                                <TextBlock Text="Iluminação" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                <Border x:Name="LightingNavIndicator" Width="3" Height="20" Background="{DynamicResource NavIndicatorBrush}" CornerRadius="2" HorizontalAlignment="Right" Margin="18,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="DevicesNavButton" Style="{StaticResource NavButtonStyle}" Click="ShowDevices_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="29" VerticalAlignment="Center"/>
+                                <TextBlock Text="Dispositivos" VerticalAlignment="Center"/>
+                                <Border Background="{DynamicResource ControlInsetBrush}" CornerRadius="8" Padding="6,2" Margin="14,0,0,0">
+                                    <TextBlock Text="{Binding ActiveDeviceCount}" FontSize="10" Foreground="{DynamicResource TextMutedBrush}"/>
+                                </Border>
+                                <Border x:Name="DevicesNavIndicator" Width="3" Height="20" Background="{DynamicResource NavIndicatorBrush}" CornerRadius="2" Visibility="Collapsed" Margin="12,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource NavButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE734;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="29" VerticalAlignment="Center"/>
+                                <TextBlock Text="Cenas" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Text="PREFERÊNCIAS" FontSize="9" Foreground="{DynamicResource SidebarLabelBrush}" Margin="4,28,0,10"/>
+                        <Button Style="{StaticResource NavButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="29" VerticalAlignment="Center"/>
+                                <TextBlock Text="Configurações" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <Border Grid.Row="1" VerticalAlignment="Bottom" Margin="18,0,18,18" Padding="13" CornerRadius="11" Background="{DynamicResource StatusPanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="7" Height="7" Fill="{DynamicResource OnlineBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Text="  Sistema ativo" FontSize="11" Foreground="{DynamicResource StatusPanelTextBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding ActiveDeviceCount, StringFormat={}{0} dispositivos conectados}" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Margin="14,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="18,15">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="34"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource IconTileBrush}">
+                                <TextBlock Text="M" Foreground="{DynamicResource AccentTextBrush}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,0,0">
+                                <TextBlock Text="Meu computador" FontSize="11" FontWeight="Medium"/>
+                                <TextBlock Text="Perfil local" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Text="&#xE712;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="54"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Background="{DynamicResource CanvasBrush}" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="25,0,0,0">
+                        <TextBlock Text="PrismOS" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
+                        <TextBlock Text="  /  " FontSize="11" Foreground="{DynamicResource SeparatorBrush}"/>
+                        <TextBlock x:Name="PageTitle" Text="Iluminação" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
+                        <ComboBox x:Name="ThemeSelector" Width="112" Height="30" Margin="0,0,8,0"
+                                  SelectedIndex="2" SelectionChanged="ThemeSelector_SelectionChanged"
+                                  Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                                  BorderBrush="{DynamicResource BorderBrush}" FontSize="10" Padding="6,3">
+                            <ComboBoxItem Content="Sistema" Tag="System"/>
+                            <ComboBoxItem Content="Claro" Tag="Light"/>
+                            <ComboBoxItem Content="Escuro" Tag="Dark"/>
+                        </ComboBox>
+                        <Button Width="38" Height="34" Content="&#xE921;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Background="Transparent" BorderThickness="0" Click="Minimize_Click"/>
+                        <Button Width="38" Height="34" Content="&#xE922;" FontFamily="Segoe MDL2 Assets" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" Background="Transparent" BorderThickness="0" Click="Maximize_Click"/>
+                        <Button Width="38" Height="34" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Background="Transparent" BorderThickness="0" Click="Close_Click"/>
+                    </StackPanel>
+                </Grid>
+
+                <Grid Grid.Row="1">
+                <ScrollViewer x:Name="LightingPage" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="32,18,32,32">
+                        <Grid Margin="0,0,0,22">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="CONTROLE DO AMBIENTE" FontSize="9" Foreground="{DynamicResource TextMutedBrush}"/>
+                                <TextBlock Text="Iluminação" FontSize="27" FontWeight="SemiBold" Margin="0,5,0,0"/>
+                            </StackPanel>
+                            <Button HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource ActionButtonStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/>
+                                    <TextBlock Text="Adicionar dispositivo"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <Border Style="{StaticResource CardStyle}" Padding="22" Margin="0,0,0,18">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.1*"/>
+                                    <ColumnDefinition Width="0.9*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,18,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Background="{DynamicResource StatusChipBrush}" CornerRadius="6" Padding="8,4">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="6" Height="6" Fill="{DynamicResource OnlineBrush}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="  ONLINE" FontSize="9" Foreground="{DynamicResource StatusTextBrush}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBlock Text="  •  Área de trabalho" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Seu espaço,&#x0a;sua atmosfera." FontSize="26" FontWeight="SemiBold" LineHeight="33" Margin="0,17,0,8"/>
+                                    <TextBlock Text="Ajuste a iluminação do seu setup e encontre&#x0a;o clima perfeito para cada momento." FontSize="11" Foreground="{DynamicResource TextMutedBrush}" LineHeight="18"/>
+                                    <Button HorizontalAlignment="Left" Margin="0,19,0,0" Background="{DynamicResource ActionAccentBrush}" BorderBrush="{DynamicResource ActionAccentBorderBrush}" Style="{StaticResource ActionButtonStyle}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Explorar cenas" FontWeight="SemiBold"/>
+                                            <TextBlock Text="  &#xE72A;" FontFamily="Segoe MDL2 Assets" FontSize="10"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <Border Grid.Column="1" CornerRadius="12" ClipToBounds="True">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#292147" Offset="0"/>
+                                            <GradientStop Color="#172231" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Grid MinHeight="210">
+                                        <Ellipse Width="190" Height="190" Fill="{Binding GlowBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,10,0,0"/>
+                                        <Border Width="228" Height="126" CornerRadius="10" BorderBrush="#D4CCFF" BorderThickness="1.5" Background="#11131C" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                            <Grid Margin="8">
+                                                <Border CornerRadius="5">
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#56398F" Offset="0"/>
+                                                            <GradientStop Color="#242B53" Offset="0.55"/>
+                                                            <GradientStop Color="#287B83" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                    <Grid>
+                                                        <Ellipse Width="43" Height="43" Fill="#E7C8FF" Opacity="0.72" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,17,0"/>
+                                                        <Polygon Points="0,89 60,41 92,70 130,28 212,89" Fill="#22233F" Opacity="0.86"/>
+                                                        <Polygon Points="0,101 57,67 89,87 143,48 212,94 212,110 0,110" Fill="#292D58"/>
+                                                        <Border Background="#121522" Height="3" VerticalAlignment="Bottom" Margin="12,0,12,0" CornerRadius="2"/>
+                                                    </Grid>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                        <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="18" Background="#11131D" Opacity="0.92" CornerRadius="7" Padding="9,6">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="7" Height="7" Fill="#A88BFF" VerticalAlignment="Center"/>
+                                                <TextBlock Text="  Aurora" FontSize="10" Foreground="#ECE9FA"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Grid Margin="0,0,0,18">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.15*"/>
+                                <ColumnDefinition Width="18"/>
+                                <ColumnDefinition Width="0.85*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource CardStyle}" Padding="20">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,15">
+                                        <StackPanel>
+                                            <TextBlock Text="Brilho" FontSize="14" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Nível de intensidade" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Brightness, StringFormat={}{0:0}%}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
+                                    </Grid>
+                                    <Slider Minimum="0" Maximum="100" Value="{Binding Brightness, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Height="24"
+                                            IsMoveToPointEnabled="True" Foreground="{DynamicResource AccentBrush}"/>
+                                    <Grid Margin="0,18,0,12">
+                                        <TextBlock Text="Cor da iluminação" FontSize="12" FontWeight="Medium"/>
+                                        <TextBlock Text="Personalizada" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding ColorOptions}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Background="{Binding Brush}"
+                                                        Cursor="Hand"
+                                                        Command="{Binding DataContext.SelectColorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button">
+                                                            <Setter Property="Width" Value="30"/>
+                                                            <Setter Property="Height" Value="30"/>
+                                                            <Setter Property="Margin" Value="0,0,10,0"/>
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+                                                            <Setter Property="BorderThickness" Value="1"/>
+                                                            <Setter Property="Template">
+                                                                <Setter.Value>
+                                                                    <ControlTemplate TargetType="Button">
+                                                                        <Border Background="{TemplateBinding Background}"
+                                                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                                                BorderThickness="{TemplateBinding BorderThickness}"
+                                                                                CornerRadius="7"/>
+                                                                    </ControlTemplate>
+                                                                </Setter.Value>
+                                                            </Setter>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                    <Setter Property="BorderBrush" Value="White"/>
+                                                                    <Setter Property="BorderThickness" Value="2"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="20">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,13">
+                                        <StackPanel>
+                                            <TextBlock Text="Dispositivos" FontSize="14" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Iluminação conectada" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding ActiveDeviceCount, StringFormat={}{0} ativos}" FontSize="10" Foreground="{DynamicResource StatusTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Devices}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource ControlInsetBrush}" CornerRadius="9" Padding="11" Margin="0,0,0,8">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="34"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource IconTileBrush}">
+                                                            <TextBlock Text="{Binding IconGlyph}" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource IconForegroundBrush}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="9,0,0,0">
+                                                            <TextBlock Text="{Binding Name}" FontSize="11" FontWeight="Medium"/>
+                                                            <TextBlock FontSize="9" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0">
+                                                                <TextBlock.Text>
+                                                                    <MultiBinding StringFormat="{}{0} • {1}">
+                                                                        <Binding Path="Manufacturer"/>
+                                                                        <Binding Path="Zone"/>
+                                                                    </MultiBinding>
+                                                                </TextBlock.Text>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                        <Ellipse Grid.Column="2" Width="7" Height="7" Fill="{DynamicResource OnlineBrush}" VerticalAlignment="Center" Margin="8,0,2,0"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Grid Margin="0,0,0,11">
+                            <StackPanel>
+                                <TextBlock Text="Cenas rápidas" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="Um toque para mudar o clima" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <Button Content="Ver todas  &#xE72A;" FontFamily="Segoe UI, Segoe MDL2 Assets" HorizontalAlignment="Right" VerticalAlignment="Center" Background="Transparent" BorderThickness="0" Foreground="#B7A2FF" FontSize="10" Cursor="Hand"/>
+                        </Grid>
+                        <UniformGrid Columns="4">
+                            <Border Style="{StaticResource CardStyle}" Padding="13" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <Border Width="29" Height="29" CornerRadius="8" Background="#312644" HorizontalAlignment="Left">
+                                        <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" Foreground="#D4AEFF" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="Foco" FontSize="11" FontWeight="SemiBold" Margin="0,10,0,0"/>
+                                    <TextBlock Text="Luz fria e intensa" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardStyle}" Padding="13" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <Border Width="29" Height="29" CornerRadius="8" Background="#43332A" HorizontalAlignment="Left">
+                                        <TextBlock Text="&#xE706;" FontFamily="Segoe MDL2 Assets" Foreground="#FFD09A" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="Relaxar" FontSize="11" FontWeight="SemiBold" Margin="0,10,0,0"/>
+                                    <TextBlock Text="Tons quentes suaves" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardStyle}" Padding="13" Margin="0,0,10,0">
+                                <StackPanel>
+                                    <Border Width="29" Height="29" CornerRadius="8" Background="#263949" HorizontalAlignment="Left">
+                                        <TextBlock Text="&#xE753;" FontFamily="Segoe MDL2 Assets" Foreground="#86D8FF" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="Noite" FontSize="11" FontWeight="SemiBold" Margin="0,10,0,0"/>
+                                    <TextBlock Text="Brilho baixo e azul" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardStyle}" Padding="13">
+                                <StackPanel>
+                                    <Border Width="29" Height="29" CornerRadius="8" Background="#382B49" HorizontalAlignment="Left">
+                                        <TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" Foreground="#D6B4FF" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="Aurora" FontSize="11" FontWeight="SemiBold" Margin="0,10,0,0"/>
+                                    <TextBlock Text="Cores em movimento" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+                        <TextBlock Text="PRISMOS  •  PREVIEW DE INTERFACE" FontSize="8" Foreground="{DynamicResource SeparatorBrush}" HorizontalAlignment="Right" Margin="0,18,2,0"/>
+                    </StackPanel>
+                </ScrollViewer>
+                <views:DevicesView x:Name="DevicesPage" Visibility="Collapsed"/>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

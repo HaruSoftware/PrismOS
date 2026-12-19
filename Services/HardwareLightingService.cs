@@ -10,6 +10,10 @@ namespace PrismOS.Services;
 
 public sealed class HardwareLightingService : ILightingService, IDisposable
 {
+    private const string SupportedBoardName = "B450M Steel Legend";
+    private const string SupportedBoardId = "asrock:b450m-steel-legend";
+    private const string AddressableDeviceId = "asrock:b450m-steel-legend:argb";
+
     private static readonly JsonSerializerOptions SceneJsonOptions = new()
     {
         Converters = { new JsonStringEnumConverter() }
@@ -17,15 +21,22 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
 
     private readonly object _sync = new();
     private readonly object _hardwareSync = new();
+    private readonly object _applyQueueSync = new();
     private AsrockPolychromeController? _polychromeController;
     private IReadOnlyList<LightingDevice> _devices = [];
     private IReadOnlyList<LightingDevice> _detectedDevices = [];
     private readonly List<LightingDevice> _savedDevices = [];
     private readonly List<LightingScene> _scenes = CreateDefaultScenes();
     private readonly Dictionary<string, DateTimeOffset> _sceneStartedAt = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, System.Windows.Media.Color[]> _lastRenderedColors =
+        new(StringComparer.OrdinalIgnoreCase);
     private readonly CancellationTokenSource _animationCancellation = new();
     private readonly Task _animationTask;
-    private bool _disposed;
+    private volatile bool _disposed;
+    private bool _softwareRenderingRequired;
+    private bool _applyTaskScheduled;
+    private bool _applyPending;
+    private int _renderingGeneration;
     private readonly string _storagePath;
     private readonly string _scenesStoragePath;
 
@@ -93,15 +104,28 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
                     _polychromeController ??= AsrockPolychromeController.Connect(
                         Path.Combine(AppContext.BaseDirectory, "Resources", "ThirdParty"));
                     detected.Add(new LightingDevice(
-                        supportedBoardInfo.Product,
+                        SupportedBoardName,
                         "ASRock",
-                        $"{_polychromeController.FirmwareLabel} · {_polychromeController.ZoneLabel}",
+                        $"{_polychromeController.FirmwareLabel} · {_polychromeController.IntegratedZoneCount} zonas integradas",
                         "\uE7F4",
                         true,
                         100,
-                        "asrock:b450m-steel-legend",
+                        SupportedBoardId,
                         false,
-                        ZoneCount: _polychromeController.ZoneCount));
+                        ZoneCount: _polychromeController.IntegratedZoneCount));
+                    if (_polychromeController.HasAddressableZone)
+                    {
+                        detected.Add(new LightingDevice(
+                            "LED endereçável da placa-mãe",
+                            "ASRock",
+                            $"Header ARGB 5 V · {_polychromeController.AddressableLedCount} LEDs",
+                            "\uE945",
+                            true,
+                            100,
+                            AddressableDeviceId,
+                            false,
+                            ZoneCount: 1));
+                    }
                 }
                 catch (Exception exception)
                 {
@@ -112,17 +136,19 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
                     {
                         Win32Exception { NativeErrorCode: 5 } => "Acesso negado: abra o PrismOS como administrador",
                         Win32Exception { NativeErrorCode: 1223 } => "Instalação do PawnIO cancelada",
+                        Win32Exception win32Exception =>
+                            $"Falha SMBus (erro do Windows {win32Exception.NativeErrorCode}): {win32Exception.Message}",
                         NotSupportedException => exception.Message,
-                        _ => "Controlador indisponível; consulte o log do PrismOS"
+                        _ => $"Falha ao conectar: {exception.Message}"
                     };
                     detected.Add(new LightingDevice(
-                        supportedBoardInfo.Product,
+                        SupportedBoardName,
                         "ASRock",
                         status,
                         "\uE7F4",
                         false,
                         0,
-                        "asrock:b450m-steel-legend",
+                        SupportedBoardId,
                         false,
                         ZoneCount: 0));
                 }
@@ -164,14 +190,9 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
                 : savedWithState;
         }
 
-        foreach (var device in newlyConnected)
+        if (newlyConnected.Count > 0)
         {
-            var scene = GetScenes().FirstOrDefault(item =>
-                item.Id.Equals(device.SceneId, StringComparison.OrdinalIgnoreCase));
-            if (scene is not null)
-            {
-                ApplyScene(device, scene, 0);
-            }
+            QueueApplyAssignedScenes();
         }
     }
 
@@ -187,8 +208,6 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
             }
             SaveSavedDevices();
         }
-
-        Refresh();
     }
 
     public void RemoveDevice(LightingDevice device)
@@ -200,13 +219,12 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
             _sceneStartedAt.Remove(device.Id);
             SaveSavedDevices();
         }
-        Refresh();
+        QueueApplyAssignedScenes();
     }
 
     public void SaveScene(LightingScene scene)
     {
         ArgumentNullException.ThrowIfNull(scene);
-        LightingDevice[] assignedDevices;
         lock (_sync)
         {
             var index = _scenes.FindIndex(existing =>
@@ -232,24 +250,18 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
                 _savedDevices[deviceIndex] = device with { Brightness = scene.Alpha };
                 _sceneStartedAt[device.Id] = now;
             }
-            assignedDevices = _savedDevices
-                .Where(device => device.SceneId.Equals(scene.Id, StringComparison.OrdinalIgnoreCase))
-                .ToArray();
+            UpdateSavedDeviceSnapshotLocked();
             SaveSavedDevices();
             SaveScenes();
         }
 
-        foreach (var device in assignedDevices.Where(device => device.IsConnected))
-        {
-            ApplyScene(device, scene, 0);
-        }
+        QueueApplyAssignedScenes();
     }
 
     public void AssignScene(LightingDevice device, string sceneId)
     {
         ArgumentNullException.ThrowIfNull(device);
         LightingDevice? updatedDevice;
-        LightingScene? scene;
         lock (_sync)
         {
             var savedIndex = _savedDevices.FindIndex(saved =>
@@ -259,7 +271,7 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
                 return;
             }
 
-            scene = _scenes.FirstOrDefault(item =>
+            var scene = _scenes.FirstOrDefault(item =>
                 item.Id.Equals(sceneId, StringComparison.OrdinalIgnoreCase));
             updatedDevice = _savedDevices[savedIndex] with
             {
@@ -267,6 +279,7 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
                 Brightness = scene?.Alpha ?? 0
             };
             _savedDevices[savedIndex] = updatedDevice;
+            UpdateSavedDeviceSnapshotLocked();
             if (scene is null)
             {
                 _sceneStartedAt.Remove(updatedDevice.Id);
@@ -278,20 +291,14 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
             SaveSavedDevices();
         }
 
-        if (scene is not null && updatedDevice.IsConnected)
-        {
-            ApplyScene(updatedDevice, scene, 0);
-        }
-        Refresh();
+        QueueApplyAssignedScenes();
     }
 
     public void ApplySceneToAll(string sceneId)
     {
-        LightingScene? scene;
-        LightingDevice[] devices;
         lock (_sync)
         {
-            scene = _scenes.FirstOrDefault(item =>
+            var scene = _scenes.FirstOrDefault(item =>
                 item.Id.Equals(sceneId, StringComparison.OrdinalIgnoreCase));
             if (scene is null)
             {
@@ -308,117 +315,313 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
                 };
                 _sceneStartedAt[_savedDevices[index].Id] = now;
             }
+            UpdateSavedDeviceSnapshotLocked();
             SaveSavedDevices();
-            devices = _savedDevices.Where(device => device.IsConnected).ToArray();
         }
-
-        foreach (var device in devices)
-        {
-            ApplyScene(device, scene, 0);
-        }
-        Refresh();
+        QueueApplyAssignedScenes();
     }
 
-    private void ApplyScene(LightingDevice device, LightingScene scene, double elapsedSeconds)
+    private void ApplyAssignedScenes()
     {
-        if (!device.IsConnected ||
-            !device.Id.Equals("asrock:b450m-steel-legend", StringComparison.OrdinalIgnoreCase))
+        lock (_hardwareSync)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _renderingGeneration++;
+            _lastRenderedColors.Clear();
+            if (_polychromeController is null)
+            {
+                _softwareRenderingRequired = false;
+                return;
+            }
+
+            var activeScenes = GetActiveScenes(DateTimeOffset.UtcNow);
+            if (activeScenes.Length == 0)
+            {
+                _softwareRenderingRequired = false;
+                return;
+            }
+
+            _softwareRenderingRequired = !CanUseNativeMode(activeScenes, _polychromeController);
+            var modeConfigured = false;
+            foreach (var activeScene in activeScenes)
+            {
+                try
+                {
+                    if (_softwareRenderingRequired)
+                    {
+                        var colors = RenderScene(activeScene, _polychromeController);
+                        if (colors.Length == 0)
+                        {
+                            continue;
+                        }
+
+                        _polychromeController.ApplyColors(
+                            colors,
+                            activeScene.Target,
+                            reconfigureStaticMode: !modeConfigured);
+                        modeConfigured = true;
+                        _lastRenderedColors[activeScene.Device.Id] = colors;
+                    }
+                    else
+                    {
+                        ApplyNativeScene(activeScene, _polychromeController, ref modeConfigured);
+                    }
+                }
+                catch (Exception exception)
+                {
+                    Trace.TraceWarning(
+                        $"Could not apply scene '{activeScene.Scene.Name}' to '{activeScene.Device.Name}': {exception.Message}");
+                }
+            }
+        }
+    }
+
+    private void QueueApplyAssignedScenes()
+    {
+        lock (_applyQueueSync)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _applyPending = true;
+            if (_applyTaskScheduled)
+            {
+                return;
+            }
+
+            _applyTaskScheduled = true;
+        }
+
+        _ = Task.Run(ProcessQueuedSceneApplications);
+    }
+
+    private void ProcessQueuedSceneApplications()
+    {
+        while (true)
+        {
+            lock (_applyQueueSync)
+            {
+                if (_disposed || !_applyPending)
+                {
+                    _applyPending = false;
+                    _applyTaskScheduled = false;
+                    return;
+                }
+
+                _applyPending = false;
+            }
+
+            try
+            {
+                ApplyAssignedScenes();
+            }
+            catch (Exception exception)
+            {
+                Trace.TraceError($"Could not apply assigned lighting scenes: {exception.Message}");
+            }
+        }
+    }
+
+    private ActiveLightingScene[] GetActiveScenes(DateTimeOffset now)
+    {
+        var activeScenes = new List<ActiveLightingScene>();
+        lock (_sync)
+        {
+            foreach (var device in _savedDevices.Where(device => device.IsConnected))
+            {
+                if (!TryGetTarget(device, out var target))
+                {
+                    continue;
+                }
+
+                var scene = _scenes.FirstOrDefault(item =>
+                    item.Id.Equals(device.SceneId, StringComparison.OrdinalIgnoreCase));
+                if (scene is null)
+                {
+                    continue;
+                }
+
+                if (!_sceneStartedAt.TryGetValue(device.Id, out var startedAt))
+                {
+                    startedAt = now;
+                    _sceneStartedAt[device.Id] = startedAt;
+                }
+
+                activeScenes.Add(new ActiveLightingScene(
+                    device,
+                    scene,
+                    (now - startedAt).TotalSeconds,
+                    target));
+            }
+        }
+
+        return activeScenes.ToArray();
+    }
+
+    private static bool TryGetTarget(LightingDevice device, out PolychromeZoneTarget target)
+    {
+        if (device.Id.Equals(AddressableDeviceId, StringComparison.OrdinalIgnoreCase))
+        {
+            target = PolychromeZoneTarget.Addressable;
+            return true;
+        }
+
+        if (device.Id.Equals(SupportedBoardId, StringComparison.OrdinalIgnoreCase))
+        {
+            target = PolychromeZoneTarget.Integrated;
+            return true;
+        }
+
+        target = default;
+        return false;
+    }
+
+    private static bool CanUseNativeMode(
+        ActiveLightingScene[] activeScenes,
+        AsrockPolychromeController controller)
+    {
+        var firstScene = activeScenes[0].Scene;
+        if (controller.HasAddressableZone &&
+            (!activeScenes.Any(activeScene => activeScene.Target == PolychromeZoneTarget.Integrated) ||
+             !activeScenes.Any(activeScene => activeScene.Target == PolychromeZoneTarget.Addressable)))
+        {
+            return false;
+        }
+
+        if (activeScenes.Any(activeScene =>
+                activeScene.Scene.Effect != firstScene.Effect ||
+                (firstScene.Effect != LightingEffect.Static &&
+                 activeScene.Scene.PeriodMilliseconds != firstScene.PeriodMilliseconds)))
+        {
+            return false;
+        }
+
+        return firstScene.Effect switch
+        {
+            LightingEffect.Static => true,
+            LightingEffect.Breathing or LightingEffect.Pulse => controller.SupportsHardwareBreathing,
+            LightingEffect.Wave => controller.SupportsHardwareWave,
+            LightingEffect.Rainbow => controller.SupportsHardwareRainbow,
+            LightingEffect.ColorCycle => controller.SupportsHardwareColorCycle,
+            LightingEffect.Comet => controller.SupportsHardwareComet,
+            _ => false
+        };
+    }
+
+    private static System.Windows.Media.Color[] RenderScene(
+        ActiveLightingScene activeScene,
+        AsrockPolychromeController controller)
+    {
+        var scene = activeScene.Scene;
+        if (scene.Effect is not LightingEffect.Static)
+        {
+            scene = scene with { ColorMode = LightingColorMode.Fixed };
+        }
+
+        return LightingEffectRenderer.Render(
+            scene,
+            controller.GetColorCount(activeScene.Target),
+            activeScene.ElapsedSeconds);
+    }
+
+    private static void ApplyNativeScene(
+        ActiveLightingScene activeScene,
+        AsrockPolychromeController controller,
+        ref bool modeConfigured)
+    {
+        var scene = activeScene.Scene;
+        var target = activeScene.Target;
+        var spectrumEffect = scene.Effect is LightingEffect.Rainbow or LightingEffect.ColorCycle;
+        var colorScene = scene.Effect == LightingEffect.Static
+            ? scene
+            : scene with { Effect = LightingEffect.Static, ColorMode = LightingColorMode.Fixed };
+        var colors = spectrumEffect
+            ? Array.Empty<System.Windows.Media.Color>()
+            : LightingEffectRenderer.Render(
+                colorScene,
+                controller.GetColorCount(target),
+                activeScene.ElapsedSeconds);
+        if (!spectrumEffect && colors.Length == 0)
         {
             return;
         }
 
-        lock (_hardwareSync)
+        switch (scene.Effect)
         {
-            if (_polychromeController is null)
-            {
-                return;
-            }
-
-            try
-            {
-                var colors = LightingEffectRenderer.Render(
-                    scene,
-                    _polychromeController.RenderedLedCount,
-                    elapsedSeconds);
-                if (colors.Length == 0)
-                {
-                    return;
-                }
-
-                _polychromeController.ApplyColors(colors);
-            }
-            catch (Exception exception)
-            {
-                Trace.TraceWarning($"Could not apply scene '{scene.Name}' to '{device.Name}': {exception.Message}");
-            }
-        }
-    }
-
-    private void ApplyAnimationFrame(LightingDevice device, LightingScene scene, double elapsedSeconds)
-    {
-        lock (_hardwareSync)
-        {
-            if (_polychromeController is null)
-            {
-                return;
-            }
-
-            try
-            {
-                var colors = LightingEffectRenderer.Render(
-                    scene,
-                    _polychromeController.RenderedLedCount,
-                    elapsedSeconds);
-                if (colors.Length > 0)
-                {
-                    _polychromeController.ApplyColors(colors);
-                }
-            }
-            catch (Exception exception)
-            {
-                Trace.TraceWarning($"Could not animate scene '{scene.Name}' on '{device.Name}': {exception.Message}");
-            }
+            case LightingEffect.Static:
+                controller.ApplyColors(colors, target, reconfigureStaticMode: !modeConfigured);
+                modeConfigured = true;
+                break;
+            case LightingEffect.Breathing:
+            case LightingEffect.Pulse:
+                controller.ApplyHardwareBreathing(
+                    colors,
+                    scene.Effect == LightingEffect.Pulse
+                        ? (byte)0x02
+                        : GetPolychromeBreathingSpeed(scene.PeriodMilliseconds),
+                    target);
+                modeConfigured = true;
+                break;
+            case LightingEffect.Wave:
+                controller.ApplyHardwareWave(
+                    colors,
+                    GetPolychromeWaveSpeed(scene.PeriodMilliseconds),
+                    target);
+                modeConfigured = true;
+                break;
+            case LightingEffect.Rainbow:
+                controller.ApplyHardwareRainbow(
+                    GetPolychromeRainbowSpeed(scene.PeriodMilliseconds),
+                    target);
+                modeConfigured = true;
+                break;
+            case LightingEffect.ColorCycle:
+                controller.ApplyHardwareColorCycle(
+                    GetPolychromeColorCycleSpeed(scene.PeriodMilliseconds),
+                    target);
+                modeConfigured = true;
+                break;
+            case LightingEffect.Comet:
+                controller.ApplyHardwareComet(
+                    colors,
+                    GetPolychromeCometSpeed(scene.PeriodMilliseconds),
+                    target);
+                modeConfigured = true;
+                break;
         }
     }
 
     private async Task AnimationLoopAsync(CancellationToken cancellationToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(50));
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(25));
         try
         {
             while (await timer.WaitForNextTickAsync(cancellationToken))
             {
-                var now = DateTimeOffset.UtcNow;
-                (LightingDevice Device, LightingScene Scene, double ElapsedSeconds)[] activeScenes;
-                lock (_sync)
+                int generation;
+                lock (_hardwareSync)
                 {
-                    activeScenes = _savedDevices
-                        .Where(device => device.IsConnected)
-                        .Select(device =>
-                        {
-                            var scene = _scenes.FirstOrDefault(item =>
-                                item.Id.Equals(device.SceneId, StringComparison.OrdinalIgnoreCase));
-                            if (scene is null || scene.Effect == LightingEffect.Static)
-                            {
-                                return (device, scene, 0d);
-                            }
+                    if (!_softwareRenderingRequired)
+                    {
+                        continue;
+                    }
 
-                            if (!_sceneStartedAt.TryGetValue(device.Id, out var startedAt))
-                            {
-                                startedAt = now;
-                                _sceneStartedAt[device.Id] = startedAt;
-                            }
-
-                            return (device, scene, (now - startedAt).TotalSeconds);
-                        })
-                        .Where(item => item.scene is not null && item.scene.Effect != LightingEffect.Static)
-                        .Select(item => (item.device, item.scene!, item.Item3))
-                        .ToArray();
+                    generation = _renderingGeneration;
                 }
 
-                foreach (var (device, scene, elapsedSeconds) in activeScenes)
+                var now = DateTimeOffset.UtcNow;
+                var activeScenes = GetActiveScenes(now)
+                    .Where(activeScene => activeScene.Scene.Effect != LightingEffect.Static)
+                    .ToArray();
+                foreach (var activeScene in activeScenes)
                 {
-                    ApplyAnimationFrame(device, scene, elapsedSeconds);
+                    ApplySoftwareFrame(activeScene, generation);
                 }
             }
         }
@@ -427,14 +630,121 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
         }
     }
 
+    private void ApplySoftwareFrame(ActiveLightingScene activeScene, int generation)
+    {
+        lock (_hardwareSync)
+        {
+            if (!_softwareRenderingRequired ||
+                generation != _renderingGeneration ||
+                _polychromeController is null)
+            {
+                return;
+            }
+
+            try
+            {
+                var colors = RenderScene(activeScene, _polychromeController);
+                if (colors.Length == 0 ||
+                    (_lastRenderedColors.TryGetValue(activeScene.Device.Id, out var previousColors) &&
+                     previousColors.SequenceEqual(colors)))
+                {
+                    return;
+                }
+
+                _polychromeController.ApplyColors(colors, activeScene.Target);
+                _lastRenderedColors[activeScene.Device.Id] = colors;
+            }
+            catch (Exception exception)
+            {
+                Trace.TraceWarning($"Could not animate scene '{activeScene.Scene.Name}' on '{activeScene.Device.Name}': {exception.Message}");
+            }
+        }
+    }
+
+    private sealed record ActiveLightingScene(
+        LightingDevice Device,
+        LightingScene Scene,
+        double ElapsedSeconds,
+        PolychromeZoneTarget Target);
+
+    private static byte GetPolychromeBreathingSpeed(int periodMilliseconds)
+    {
+        const int minimumPeriodMilliseconds = 100;
+        const int maximumPeriodMilliseconds = 10_000;
+        const int fastestSpeed = 0x02;
+        const int slowestSpeed = 0x0A;
+
+        var normalizedPeriod = (Math.Clamp(periodMilliseconds, minimumPeriodMilliseconds, maximumPeriodMilliseconds) -
+                                minimumPeriodMilliseconds) /
+                               (double)(maximumPeriodMilliseconds - minimumPeriodMilliseconds);
+        return (byte)Math.Round(fastestSpeed + normalizedPeriod * (slowestSpeed - fastestSpeed));
+    }
+
+    private static byte GetPolychromeWaveSpeed(int periodMilliseconds)
+    {
+        const int minimumPeriodMilliseconds = 100;
+        const int maximumPeriodMilliseconds = 10_000;
+        const int fastestSpeed = 0x01;
+        const int slowestSpeed = 0x06;
+
+        var normalizedPeriod = (Math.Clamp(periodMilliseconds, minimumPeriodMilliseconds, maximumPeriodMilliseconds) -
+                                minimumPeriodMilliseconds) /
+                               (double)(maximumPeriodMilliseconds - minimumPeriodMilliseconds);
+        return (byte)Math.Round(fastestSpeed + normalizedPeriod * (slowestSpeed - fastestSpeed));
+    }
+
+    private static byte GetPolychromeRainbowSpeed(int periodMilliseconds)
+    {
+        const int minimumPeriodMilliseconds = 100;
+        const int maximumPeriodMilliseconds = 10_000;
+        const int fastestSpeed = 0x02;
+        const int slowestSpeed = 0x12;
+
+        var normalizedPeriod = (Math.Clamp(periodMilliseconds, minimumPeriodMilliseconds, maximumPeriodMilliseconds) -
+                                minimumPeriodMilliseconds) /
+                               (double)(maximumPeriodMilliseconds - minimumPeriodMilliseconds);
+        return (byte)Math.Round(fastestSpeed + normalizedPeriod * (slowestSpeed - fastestSpeed));
+    }
+
+    private static byte GetPolychromeColorCycleSpeed(int periodMilliseconds)
+    {
+        const int minimumPeriodMilliseconds = 100;
+        const int maximumPeriodMilliseconds = 10_000;
+        const int fastestSpeed = 0x0A;
+        const int slowestSpeed = 0xA0;
+
+        var normalizedPeriod = (Math.Clamp(periodMilliseconds, minimumPeriodMilliseconds, maximumPeriodMilliseconds) -
+                                minimumPeriodMilliseconds) /
+                               (double)(maximumPeriodMilliseconds - minimumPeriodMilliseconds);
+        return (byte)Math.Round(fastestSpeed + normalizedPeriod * (slowestSpeed - fastestSpeed));
+    }
+
+    private static byte GetPolychromeCometSpeed(int periodMilliseconds)
+    {
+        const int minimumPeriodMilliseconds = 1_000;
+        const int maximumPeriodMilliseconds = 10_000;
+        const int fastestSpeed = 0x02;
+        const int slowestSpeed = 0x20;
+
+        var normalizedPeriod = (Math.Clamp(periodMilliseconds, minimumPeriodMilliseconds, maximumPeriodMilliseconds) -
+                                minimumPeriodMilliseconds) /
+                               (double)(maximumPeriodMilliseconds - minimumPeriodMilliseconds);
+        return (byte)Math.Round(fastestSpeed + normalizedPeriod * (slowestSpeed - fastestSpeed));
+    }
+
     public void Dispose()
     {
-        if (_disposed)
+        lock (_applyQueueSync)
         {
-            return;
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _applyPending = false;
         }
 
-        _disposed = true;
         _animationCancellation.Cancel();
         try
         {
@@ -453,16 +763,7 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
 
     private void RestoreSavedScenes()
     {
-        var scenes = GetScenes();
-        foreach (var device in GetDevices().Where(item => item.IsConnected))
-        {
-            var scene = scenes.FirstOrDefault(item =>
-                item.Id.Equals(device.SceneId, StringComparison.OrdinalIgnoreCase));
-            if (scene is not null)
-            {
-                ApplyScene(device, scene, 0);
-            }
-        }
+        QueueApplyAssignedScenes();
     }
 
     private void LoadSavedDevices()
@@ -501,6 +802,11 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
         }
     }
 
+    private void UpdateSavedDeviceSnapshotLocked() =>
+        _devices = _savedDevices
+            .Select(saved => saved with { IsSaved = true })
+            .ToArray();
+
     private void LoadScenes()
     {
         try
@@ -515,9 +821,15 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
             if (savedScenes is not null)
             {
                 _scenes.Clear();
-                _scenes.AddRange(savedScenes.Select(scene => scene.LegacyBrightness is { } legacyBrightness
-                    ? scene with { Alpha = legacyBrightness, LegacyBrightness = null }
-                    : scene));
+                _scenes.AddRange(savedScenes.Select(scene =>
+                {
+                    var normalizedScene = scene.LegacyBrightness is { } legacyBrightness
+                        ? scene with { Alpha = legacyBrightness, LegacyBrightness = null }
+                        : scene;
+                    return normalizedScene.Effect == LightingEffect.Sparkle
+                        ? normalizedScene with { Effect = LightingEffect.Static }
+                        : normalizedScene;
+                }));
             }
         }
         catch
@@ -571,5 +883,6 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
 
     private static bool IsSupportedBoard((string Manufacturer, string Product) board) =>
         board.Manufacturer.Contains("ASRock", StringComparison.OrdinalIgnoreCase) &&
-        board.Product.Contains("B450M Steel Legend", StringComparison.OrdinalIgnoreCase);
+        (board.Product.Contains(SupportedBoardName, StringComparison.OrdinalIgnoreCase) ||
+         board.Product.Equals("B450M Legendary", StringComparison.OrdinalIgnoreCase));
 }

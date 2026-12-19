@@ -11,3 +11,9 @@ public enum LightingEffect
     Sparkle,
     Comet
 }
+
+public enum LightingColorMode
+{
+    Fixed,
+    FullColor
+}

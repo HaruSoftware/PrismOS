@@ -10,7 +10,8 @@ public sealed record LightingScene(
     string ColorHex,
     int Alpha = 100,
     LightingEffect Effect = LightingEffect.Static,
-    int PeriodMilliseconds = 1000)
+    int PeriodMilliseconds = 1000,
+    LightingColorMode ColorMode = LightingColorMode.Fixed)
 {
     [JsonPropertyName("Brightness")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

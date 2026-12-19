@@ -6,6 +6,12 @@ using System.Windows.Media;
 
 namespace PrismOS.Services;
 
+internal enum PolychromeZoneTarget
+{
+    Integrated,
+    Addressable
+}
+
 internal sealed class AsrockPolychromeController : IDisposable
 {
     private const byte DeviceAddress = 0x6A;
@@ -16,6 +22,8 @@ internal sealed class AsrockPolychromeController : IDisposable
 
     private readonly PawnIoSmbusBus _bus;
     private readonly Zone[] _zones;
+    private readonly Zone[] _integratedZones;
+    private readonly Zone[] _addressableZones;
     private readonly int _firmwareMajor;
     private readonly int _firmwareMinor;
     private readonly int _renderedLedCount;
@@ -25,9 +33,14 @@ internal sealed class AsrockPolychromeController : IDisposable
     private AsrockPolychromeController(PawnIoSmbusBus bus)
     {
         _bus = bus;
-        var firmware = _bus.WithBusLock(current => current.ReadWordLocked(DeviceAddress, FirmwareRegister));
-        _firmwareMajor = firmware >> 8;
-        _firmwareMinor = firmware & 0xFF;
+        var firmware = _bus.WithBusLock(current => current.ReadBlockLocked(DeviceAddress, FirmwareRegister));
+        if (firmware.Length != 2)
+        {
+            throw new InvalidDataException($"A versão do firmware Polychrome retornou {firmware.Length} bytes; eram esperados 2.");
+        }
+
+        _firmwareMajor = firmware[0];
+        _firmwareMinor = firmware[1];
         if (_firmwareMajor is not (2 or 3))
         {
             throw new NotSupportedException($"Firmware Polychrome {_firmwareMajor}.{_firmwareMinor} não é suportado.");
@@ -43,6 +56,8 @@ internal sealed class AsrockPolychromeController : IDisposable
             .Select((ledCount, index) => new Zone((byte)index, ledCount))
             .Where(zone => zone.LedCount > 0)
             .ToArray();
+        _integratedZones = _zones.Where(zone => zone.Index != 5).ToArray();
+        _addressableZones = _zones.Where(zone => zone.Index == 5).ToArray();
 
         _renderedLedCount = _firmwareMajor == 2
             ? _zones.Length
@@ -55,6 +70,14 @@ internal sealed class AsrockPolychromeController : IDisposable
 
     public int ZoneCount => _zones.Length;
     public int RenderedLedCount => _renderedLedCount;
+    public int IntegratedZoneCount => _zones.Count(zone => zone.Index != 5);
+    public bool HasAddressableZone => _zones.Any(zone => zone.Index == 5);
+    public int AddressableLedCount => _zones.FirstOrDefault(zone => zone.Index == 5)?.LedCount ?? 0;
+    public bool SupportsHardwareBreathing => _firmwareMajor == 3;
+    public bool SupportsHardwareWave => _firmwareMajor == 3;
+    public bool SupportsHardwareRainbow => _firmwareMajor == 3;
+    public bool SupportsHardwareColorCycle => _firmwareMajor == 3;
+    public bool SupportsHardwareComet => _firmwareMajor == 3;
     public string FirmwareLabel => $"Polychrome V{_firmwareMajor - 1} · firmware {_firmwareMajor}.{_firmwareMinor}";
     public string ZoneLabel => $"{ZoneCount} zonas";
 
@@ -76,7 +99,24 @@ internal sealed class AsrockPolychromeController : IDisposable
 
         try
         {
-            return new AsrockPolychromeController(bus);
+            try
+            {
+                return new AsrockPolychromeController(bus);
+            }
+            catch (Win32Exception exception) when (exception.NativeErrorCode == 433)
+            {
+                bus.SelectPort(1);
+                try
+                {
+                    return new AsrockPolychromeController(bus);
+                }
+                catch (Win32Exception portException) when (portException.NativeErrorCode == 433)
+                {
+                    throw new Win32Exception(
+                        portException.NativeErrorCode,
+                        "Nenhum controlador Polychrome respondeu nas portas SMBus primária e auxiliar.");
+                }
+            }
         }
         catch
         {
@@ -85,18 +125,34 @@ internal sealed class AsrockPolychromeController : IDisposable
         }
     }
 
-    public void ApplyColors(Color[] colors)
+    public int GetColorCount(PolychromeZoneTarget target)
+    {
+        var targetZones = GetTargetZones(target);
+        if (_firmwareMajor == 2)
+        {
+            return targetZones.Length;
+        }
+
+        return target == PolychromeZoneTarget.Addressable
+            ? targetZones.Length
+            : targetZones.Sum(zone => zone.LedCount);
+    }
+
+    public void ApplyColors(
+        Color[] colors,
+        PolychromeZoneTarget target,
+        bool reconfigureStaticMode = false)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(colors);
-        if (colors.Length != _renderedLedCount)
+        if (colors.Length != GetColorCount(target))
         {
-            throw new ArgumentException("A quantidade de cores não corresponde à configuração do controlador.", nameof(colors));
+            throw new ArgumentException("A quantidade de cores não corresponde à zona selecionada.", nameof(colors));
         }
 
         _bus.WithBusLock(current =>
         {
-            if (!_staticModeConfigured)
+            if (reconfigureStaticMode || !_staticModeConfigured)
             {
                 ConfigureStaticMode(current);
                 _staticModeConfigured = true;
@@ -104,9 +160,10 @@ internal sealed class AsrockPolychromeController : IDisposable
 
             if (_firmwareMajor == 2)
             {
-                for (var index = 0; index < _zones.Length; index++)
+                var targetZones = GetTargetZones(target);
+                for (var index = 0; index < targetZones.Length; index++)
                 {
-                    current.WriteBlockLocked(DeviceAddress, 0x31, [_zones[index].Index]);
+                    current.WriteBlockLocked(DeviceAddress, 0x31, [targetZones[index].Index]);
                     Thread.Sleep(1);
                     WriteColor(current, 0x11, colors[index]);
                     Thread.Sleep(1);
@@ -114,21 +171,68 @@ internal sealed class AsrockPolychromeController : IDisposable
             }
             else
             {
-                var colorIndex = 0;
-                var ledIndex = 0;
-                foreach (var zone in _zones)
-                {
-                    var zoneLedCount = zone.Index == 5 ? 1 : zone.LedCount;
-                    for (var zoneLed = 0; zoneLed < zoneLedCount; zoneLed++)
-                    {
-                        var selectedLed = zone.Index == 5 ? (byte)0x19 : (byte)ledIndex++;
-                        current.WriteBlockLocked(DeviceAddress, 0x31, [selectedLed]);
-                        Thread.Sleep(1);
-                        WriteColor(current, 0x34, colors[colorIndex]);
-                        Thread.Sleep(1);
-                        colorIndex++;
-                    }
-                }
+                WritePolychromeV2Colors(current, colors, target);
+            }
+            return 0;
+        });
+    }
+
+    public void ApplyHardwareBreathing(Color[] colors, byte speed, PolychromeZoneTarget target)
+        => ApplyHardwareEffect(colors, 0x12, speed, target);
+
+    public void ApplyHardwareWave(Color[] colors, byte speed, PolychromeZoneTarget target)
+        => ApplyHardwareEffect(colors, 0x17, speed, target);
+
+    public void ApplyHardwareRainbow(byte speed, PolychromeZoneTarget target)
+        => ApplyHardwareEffect(null, 0x1E, speed, target);
+
+    public void ApplyHardwareColorCycle(byte speed, PolychromeZoneTarget target)
+        => ApplyHardwareEffect(null, 0x14, speed, target);
+
+    public void ApplyHardwareComet(Color[] colors, byte speed, PolychromeZoneTarget target)
+        => ApplyHardwareEffect(colors, 0x1B, speed, target);
+
+    private void ApplyHardwareEffect(Color[]? colors, byte mode, byte speed, PolychromeZoneTarget target)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (!SupportsHardwareBreathing)
+        {
+            throw new NotSupportedException("Os efeitos por hardware requerem firmware Polychrome V2.");
+        }
+        var (minimumSpeed, maximumSpeed) = mode switch
+        {
+            0x12 => ((byte)0x02, (byte)0x0A),
+            0x17 => ((byte)0x01, (byte)0x06),
+            0x14 => ((byte)0x0A, (byte)0xA0),
+            0x1B => ((byte)0x02, (byte)0x20),
+            0x1E => ((byte)0x02, (byte)0x12),
+            _ => throw new ArgumentOutOfRangeException(nameof(mode))
+        };
+        if (mode is not (0x14 or 0x1E) && colors is null)
+        {
+            throw new ArgumentNullException(nameof(colors));
+        }
+        if (colors is not null && colors.Length != GetColorCount(target))
+        {
+            throw new ArgumentException("A quantidade de cores não corresponde à zona selecionada.", nameof(colors));
+        }
+        if (speed < minimumSpeed || speed > maximumSpeed)
+        {
+            throw new ArgumentOutOfRangeException(nameof(speed));
+        }
+
+        _bus.WithBusLock(current =>
+        {
+            _staticModeConfigured = false;
+            current.WriteBlockLocked(DeviceAddress, 0x30, [mode]);
+            Thread.Sleep(1);
+            current.WriteBlockLocked(DeviceAddress, 0x32, [0]);
+            Thread.Sleep(1);
+            current.WriteBlockLocked(DeviceAddress, mode, [speed]);
+            Thread.Sleep(1);
+            if (colors is not null)
+            {
+                WritePolychromeV2Colors(current, colors, target);
             }
             return 0;
         });
@@ -161,13 +265,43 @@ internal sealed class AsrockPolychromeController : IDisposable
         {
             bus.WriteBlockLocked(DeviceAddress, 0x30, [StaticMode]);
             Thread.Sleep(1);
-            bus.WriteBlockLocked(DeviceAddress, 0x32, []);
+            bus.WriteBlockLocked(DeviceAddress, 0x32, [0]);
             Thread.Sleep(1);
         }
     }
 
     private static void WriteColor(PawnIoSmbusBus bus, byte register, Color color) =>
         bus.WriteBlockLocked(DeviceAddress, register, [color.R, color.G, color.B]);
+
+    private Zone[] GetTargetZones(PolychromeZoneTarget target) =>
+        target switch
+        {
+            PolychromeZoneTarget.Integrated => _integratedZones,
+            PolychromeZoneTarget.Addressable => _addressableZones,
+            _ => throw new ArgumentOutOfRangeException(nameof(target))
+        };
+
+    private void WritePolychromeV2Colors(
+        PawnIoSmbusBus bus,
+        Color[] colors,
+        PolychromeZoneTarget target)
+    {
+        var colorIndex = 0;
+        var ledIndex = 0;
+        foreach (var zone in GetTargetZones(target))
+        {
+            var zoneLedCount = zone.Index == 5 ? 1 : zone.LedCount;
+            for (var zoneLed = 0; zoneLed < zoneLedCount; zoneLed++)
+            {
+                var selectedLed = zone.Index == 5 ? (byte)0x19 : (byte)ledIndex++;
+                bus.WriteBlockLocked(DeviceAddress, 0x31, [selectedLed]);
+                Thread.Sleep(1);
+                WriteColor(bus, 0x34, colors[colorIndex]);
+                Thread.Sleep(1);
+                colorIndex++;
+            }
+        }
+    }
 
     private static void InstallPawnIo(string setupPath)
     {
@@ -271,10 +405,18 @@ internal sealed class PawnIoSmbusBus : IDisposable
         }
     }
 
-    public ushort ReadWordLocked(byte address, byte register)
+    public void SelectPort(int port)
     {
-        var result = _client.Execute("ioctl_smbus_xfer", [address, 1, register, 3], 1);
-        return (ushort)(result[0] & 0xFFFF);
+        if (port is not (0 or 1))
+        {
+            throw new ArgumentOutOfRangeException(nameof(port));
+        }
+
+        WithBusLock(current =>
+        {
+            current._client.Execute("ioctl_piix4_port_sel", [(ulong)port], 1);
+            return 0;
+        });
     }
 
     public byte[] ReadBlockLocked(byte address, byte register)

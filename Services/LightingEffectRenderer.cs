@@ -17,13 +17,16 @@ public static class LightingEffectRenderer
         var phase = PositiveModulo(elapsedSeconds / periodSeconds, 1);
         var baseColor = scene.Color;
         var alpha = Math.Clamp(scene.Alpha, 0, 100) / 100d;
+        var fullColor = ledCount > 1 &&
+                        scene.Effect == LightingEffect.Static &&
+                        scene.ColorMode == LightingColorMode.FullColor;
         var rendered = new Color[ledCount];
 
         for (var index = 0; index < ledCount; index++)
         {
             var position = index / (double)ledCount;
             var intensity = 1d;
-            var color = baseColor;
+            var color = fullColor ? FromHsv(position) : baseColor;
 
             switch (scene.Effect)
             {
@@ -41,17 +44,6 @@ public static class LightingEffectRenderer
                     break;
                 case LightingEffect.ColorCycle:
                     color = FromHsv(phase);
-                    break;
-                case LightingEffect.Sparkle:
-                    if (Random.Shared.NextDouble() > 0.94)
-                    {
-                        color = FromHsv(Random.Shared.NextDouble());
-                        intensity = 1;
-                    }
-                    else
-                    {
-                        intensity = 0.12;
-                    }
                     break;
                 case LightingEffect.Comet:
                     var head = phase * ledCount;

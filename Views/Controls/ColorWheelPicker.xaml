@@ -1,0 +1,38 @@
+<UserControl x:Class="PrismOS.Views.Controls.ColorWheelPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Segoe UI">
+    <StackPanel>
+        <Grid Width="220" Height="220" HorizontalAlignment="Left">
+            <Image x:Name="WheelImage"
+                   Width="220" Height="220"
+                   HorizontalAlignment="Left" VerticalAlignment="Top"
+                   Stretch="Fill"
+                   MouseLeftButtonDown="WheelImage_MouseLeftButtonDown"
+                   MouseLeftButtonUp="WheelImage_MouseLeftButtonUp"
+                   MouseMove="WheelImage_MouseMove"
+                   SizeChanged="WheelImage_SizeChanged"/>
+            <Canvas Width="220" Height="220" IsHitTestVisible="False">
+                <Border x:Name="SelectionMarker"
+                        Width="16" Height="16" CornerRadius="8"
+                        BorderBrush="White" BorderThickness="2"
+                        Background="Transparent">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="4" ShadowDepth="0" Opacity="0.8"/>
+                    </Border.Effect>
+                </Border>
+            </Canvas>
+        </Grid>
+
+        <Grid Margin="0,12,0,0">
+            <TextBlock Text="BRILHO" FontSize="9" Foreground="{DynamicResource TextMutedBrush}"/>
+            <TextBlock x:Name="BrightnessLabel" FontSize="9"
+                       Foreground="{DynamicResource TextMutedBrush}"
+                       HorizontalAlignment="Right"/>
+        </Grid>
+        <Slider x:Name="BrightnessSlider" Minimum="0" Maximum="100" Value="100"
+                IsMoveToPointEnabled="True" Margin="0,2,0,0"
+                Foreground="{DynamicResource AccentBrush}"
+                ValueChanged="BrightnessSlider_ValueChanged"/>
+    </StackPanel>
+</UserControl>

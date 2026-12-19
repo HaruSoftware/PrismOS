@@ -18,6 +18,7 @@ public sealed class LightingViewModel : INotifyPropertyChanged
     private Color _sceneColor = Colors.White;
     private int _sceneAlpha = 100;
     private LightingEffect _sceneEffect;
+    private LightingColorMode _sceneColorMode;
     private double _scenePeriodSeconds = 1;
 
     public LightingViewModel(ILightingService lightingService)
@@ -30,6 +31,9 @@ public sealed class LightingViewModel : INotifyPropertyChanged
         Scenes = new ObservableCollection<LightingScene>(lightingService.GetScenes());
         SceneColorOptions =
         [
+            new(Color.FromRgb(0xFF, 0x00, 0x00)),
+            new(Color.FromRgb(0x00, 0xFF, 0x00)),
+            new(Color.FromRgb(0x00, 0x00, 0xFF)),
             new(Color.FromRgb(0xD8, 0xE8, 0xFF)),
             new(Color.FromRgb(0x54, 0xA8, 0xFF)),
             new(Color.FromRgb(0x52, 0xD6, 0xA0)),
@@ -45,8 +49,12 @@ public sealed class LightingViewModel : INotifyPropertyChanged
             new(LightingEffect.Rainbow, "Arco-íris"),
             new(LightingEffect.Pulse, "Pulsar"),
             new(LightingEffect.ColorCycle, "Ciclo de cores"),
-            new(LightingEffect.Sparkle, "Brilho aleatório"),
             new(LightingEffect.Comet, "Cometa")
+        ];
+        ColorModeOptions =
+        [
+            new(LightingColorMode.Fixed, "Cor fixa"),
+            new(LightingColorMode.FullColor, "Totalmente colorido")
         ];
 
         SelectSceneCommand = new RelayCommand(SelectScene);
@@ -68,6 +76,8 @@ public sealed class LightingViewModel : INotifyPropertyChanged
     public ObservableCollection<LightingColorOption> SceneColorOptions { get; }
 
     public IReadOnlyList<LightingEffectChoice> EffectOptions { get; }
+
+    public IReadOnlyList<LightingColorModeChoice> ColorModeOptions { get; }
 
     public ICommand SelectSceneCommand { get; }
 
@@ -126,7 +136,7 @@ public sealed class LightingViewModel : INotifyPropertyChanged
     public Color SceneColor
     {
         get => _sceneColor;
-        private set
+        set
         {
             if (_sceneColor == value)
             {
@@ -136,11 +146,14 @@ public sealed class LightingViewModel : INotifyPropertyChanged
             _sceneColor = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(SceneColorBrush));
+            OnPropertyChanged(nameof(SceneColorHex));
             UpdateSelectedColor();
         }
     }
 
     public Brush SceneColorBrush => new SolidColorBrush(SceneColor);
+
+    public string SceneColorHex => $"#{SceneColor.R:X2}{SceneColor.G:X2}{SceneColor.B:X2}";
 
     public int SceneAlpha
     {
@@ -170,8 +183,59 @@ public sealed class LightingViewModel : INotifyPropertyChanged
 
             _sceneEffect = value;
             OnPropertyChanged();
+            if (IsAlwaysFullColorEffect(value) && _sceneColorMode != LightingColorMode.FullColor)
+            {
+                _sceneColorMode = LightingColorMode.FullColor;
+                OnPropertyChanged(nameof(SceneColorMode));
+            }
+            else if (value != LightingEffect.Static && _sceneColorMode != LightingColorMode.Fixed)
+            {
+                _sceneColorMode = LightingColorMode.Fixed;
+                OnPropertyChanged(nameof(SceneColorMode));
+            }
+            OnPropertyChanged(nameof(CanChooseSceneColorMode));
+            OnPropertyChanged(nameof(IsSceneColorEditable));
+            OnPropertyChanged(nameof(SceneColorStatus));
+            OnPropertyChanged(nameof(ShowSceneColorStatus));
         }
     }
+
+    public LightingColorMode SceneColorMode
+    {
+        get => _sceneColorMode;
+        set
+        {
+            if (_sceneColorMode == value)
+            {
+                return;
+            }
+
+            _sceneColorMode = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsSceneColorEditable));
+            OnPropertyChanged(nameof(SceneColorStatus));
+            OnPropertyChanged(nameof(ShowSceneColorStatus));
+        }
+    }
+
+    public bool CanChooseSceneColorMode => SceneEffect == LightingEffect.Static;
+
+    public bool IsSceneColorEditable =>
+        !IsAlwaysFullColorEffect(SceneEffect) &&
+        (SceneEffect != LightingEffect.Static || SceneColorMode == LightingColorMode.Fixed);
+
+    public string SceneColorStatus => SceneEffect switch
+    {
+        LightingEffect.Rainbow or LightingEffect.ColorCycle =>
+            "Este efeito usa o espectro de cores automaticamente.",
+        _ when SceneEffect != LightingEffect.Static =>
+            "Este efeito usa uma cor fixa; use Estática para exibir várias cores.",
+        _ when SceneColorMode == LightingColorMode.FullColor =>
+            "A cor fixa fica desativada no modo totalmente colorido.",
+        _ => string.Empty
+    };
+
+    public bool ShowSceneColorStatus => !string.IsNullOrEmpty(SceneColorStatus);
 
     public double ScenePeriodSeconds
     {
@@ -200,6 +264,11 @@ public sealed class LightingViewModel : INotifyPropertyChanged
     public void RefreshData()
     {
         _lightingService.Refresh();
+        ReloadDataFromService();
+    }
+
+    private void ReloadDataFromService()
+    {
         Devices.Clear();
         foreach (var device in _lightingService.GetDevices())
         {
@@ -250,6 +319,7 @@ public sealed class LightingViewModel : INotifyPropertyChanged
         SceneDescription = _selectedScene.Description;
         SceneColor = _selectedScene.Color;
         SceneAlpha = _selectedScene.Alpha;
+        SceneColorMode = _selectedScene.ColorMode;
         SceneEffect = _selectedScene.Effect;
         ScenePeriodSeconds = _selectedScene.PeriodMilliseconds / 1000d;
     }
@@ -268,12 +338,13 @@ public sealed class LightingViewModel : INotifyPropertyChanged
             ColorHex = $"#{SceneColor.R:X2}{SceneColor.G:X2}{SceneColor.B:X2}",
             Alpha = SceneAlpha,
             Effect = SceneEffect,
-            PeriodMilliseconds = (int)Math.Round(ScenePeriodSeconds * 1000)
+            PeriodMilliseconds = (int)Math.Round(ScenePeriodSeconds * 1000),
+            ColorMode = SceneColorMode
         };
         _lightingService.SaveScene(updatedScene);
         RefreshScenes();
         SelectedScene = Scenes.First(scene => scene.Id == updatedScene.Id);
-        RefreshData();
+        ReloadDataFromService();
     }
 
     private void ApplySceneToAll()
@@ -285,7 +356,7 @@ public sealed class LightingViewModel : INotifyPropertyChanged
 
         SaveScene();
         _lightingService.ApplySceneToAll(SelectedScene.Id);
-        RefreshData();
+        ReloadDataFromService();
     }
 
     private void RefreshScenes()
@@ -312,6 +383,9 @@ public sealed class LightingViewModel : INotifyPropertyChanged
             option.IsSelected = option.Color == SceneColor;
         }
     }
+
+    private static bool IsAlwaysFullColorEffect(LightingEffect effect) =>
+        effect is LightingEffect.Rainbow or LightingEffect.ColorCycle;
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));

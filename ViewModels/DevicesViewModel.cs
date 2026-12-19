@@ -75,12 +75,17 @@ public sealed class DevicesViewModel : INotifyPropertyChanged
     public void AssignScene(LightingDevice device, string sceneId)
     {
         _lightingService.AssignScene(device, sceneId);
-        Refresh();
+        ReloadDevices();
     }
 
     public void Refresh()
     {
         _lightingService.Refresh();
+        ReloadDevices();
+    }
+
+    private void ReloadDevices()
+    {
         RefreshSceneOptions();
         Devices.Clear();
         foreach (var device in _lightingService.GetDevices())

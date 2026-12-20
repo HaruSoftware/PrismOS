@@ -16,11 +16,6 @@ public partial class SettingsView : UserControl
 
     public event Action<Color>? AccentColorSelected;
 
-    public event Action<bool>? RunInBackgroundOnCloseChanged;
-
-    public void SetRunInBackgroundOnClose(bool enabled) =>
-        RunInBackgroundCheckBox.IsChecked = enabled;
-
     private void ThemeSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (ThemeSelector.SelectedItem is not ComboBoxItem { Tag: string modeName } ||
@@ -43,6 +38,4 @@ public partial class SettingsView : UserControl
         AccentColorSelected?.Invoke(accentColor);
     }
 
-    private void RunInBackgroundCheckBox_Changed(object sender, RoutedEventArgs e) =>
-        RunInBackgroundOnCloseChanged?.Invoke(RunInBackgroundCheckBox.IsChecked == true);
 }

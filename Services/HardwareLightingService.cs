@@ -30,6 +30,7 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
     private readonly List<LightingDevice> _savedDevices = [];
     private LightingSettings _lightingSettings = new("#D8E8FF");
     private EneDramRgbController? _ramRgbController;
+    private LogitechG203LightsyncController? _g203Controller;
     private bool _ramDetectionAttempted;
     private int _xpgMemoryModuleCount;
     private string _ramRgbDetectionStatus = string.Empty;
@@ -239,6 +240,8 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
             }
         }
 
+        detected.AddRange(LogitechG203LightsyncController.Detect());
+
         var newlyConnected = new List<LightingDevice>();
         lock (_sync)
         {
@@ -304,6 +307,7 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
             _savedDevices.RemoveAll(saved => saved.Id.Equals(device.Id, StringComparison.OrdinalIgnoreCase));
             SaveSavedDevices();
         }
+        DisposeControlledG203IfRemoved(device.Id);
         ApplyLightingSettingsToConnectedDevices();
     }
 
@@ -330,6 +334,7 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
     {
         bool applyToBoard;
         bool applyToRam;
+        string? g203DeviceId;
         LightingSettings settings;
         lock (_sync)
         {
@@ -337,6 +342,9 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
                 device.IsConnected && device.Id.Equals(SupportedBoardId, StringComparison.OrdinalIgnoreCase));
             applyToRam = _ramRgbControlEnabled && _savedDevices.Any(device =>
                 device.IsConnected && device.Id.Equals(RamRgbDeviceId, StringComparison.OrdinalIgnoreCase));
+            g203DeviceId = _savedDevices.FirstOrDefault(device =>
+                device.IsConnected &&
+                device.Id.StartsWith("logitech:g203-lightsync:", StringComparison.OrdinalIgnoreCase))?.Id;
             settings = _lightingSettings;
         }
 
@@ -369,6 +377,32 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
                 {
                     Trace.TraceWarning($"Could not apply global lighting to RAM: {exception.Message}");
                 }
+            }
+
+            if (g203DeviceId is not null)
+            {
+                try
+                {
+                    if (_g203Controller is null ||
+                        !_g203Controller.DeviceId.Equals(g203DeviceId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        DisposeG203Controller();
+                        _g203Controller = LogitechG203LightsyncController.Connect(g203DeviceId);
+                    }
+
+                    _g203Controller.ApplySettings(settings);
+                }
+                catch (Exception exception) when (
+                    exception is IOException or UnauthorizedAccessException or InvalidOperationException or
+                        TimeoutException or Win32Exception)
+                {
+                    Trace.TraceWarning($"Could not apply global lighting to the Logitech G203 LIGHTSYNC: {exception.Message}");
+                    DisposeG203Controller();
+                }
+            }
+            else
+            {
+                DisposeG203Controller();
             }
         }
     }
@@ -502,13 +536,46 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
             }
 
             _disposed = true;
-        }
-
-        lock (_hardwareSync)
-        {
+            DisposeG203Controller();
             _polychromeController?.Dispose();
             _polychromeController = null;
             _ramRgbController = null;
+        }
+    }
+
+    private void DisposeControlledG203IfRemoved(string deviceId)
+    {
+        lock (_hardwareSync)
+        {
+            if (!string.Equals(_g203Controller?.DeviceId, deviceId, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            DisposeG203Controller();
+        }
+    }
+
+    private void DisposeG203Controller()
+    {
+        if (_g203Controller is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _g203Controller.Dispose();
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or InvalidOperationException or
+                TimeoutException or Win32Exception)
+        {
+            Trace.TraceWarning($"Could not close the Logitech G203 LIGHTSYNC connection: {exception.Message}");
+        }
+        finally
+        {
+            _g203Controller = null;
         }
     }
 

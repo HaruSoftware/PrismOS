@@ -92,33 +92,6 @@
             </Border>
 
             <Border Style="{StaticResource CardStyle}" Padding="22" Margin="0,16,0,0">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="50"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource AccentSoftBrush}"
-                            VerticalAlignment="Top">
-                        <TextBlock Text="&#xE823;" FontFamily="Segoe MDL2 Assets" FontSize="16"
-                                   Foreground="{DynamicResource AccentTextBrush}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <StackPanel Grid.Column="1">
-                        <TextBlock Text="Execução em segundo plano" FontSize="14" FontWeight="SemiBold"/>
-                        <TextBlock Text="O PrismOS continuará ativo na área de notificação quando a janela for fechada."
-                                   FontSize="10" Foreground="{DynamicResource TextMutedBrush}"
-                                   TextWrapping="Wrap" Margin="0,4,0,12"/>
-                        <CheckBox x:Name="RunInBackgroundCheckBox"
-                                  Checked="RunInBackgroundCheckBox_Changed"
-                                  Unchecked="RunInBackgroundCheckBox_Changed"
-                                  Foreground="{DynamicResource TextPrimaryBrush}" FontSize="10">
-                            <TextBlock Text="Manter PrismOS em execução ao fechar a janela"/>
-                        </CheckBox>
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <Border Style="{StaticResource CardStyle}" Padding="22" Margin="0,16,0,0">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
                         <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource AccentSoftBrush}">

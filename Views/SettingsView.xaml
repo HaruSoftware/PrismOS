@@ -4,6 +4,9 @@
              Background="{DynamicResource CanvasBrush}"
              Foreground="{DynamicResource TextPrimaryBrush}"
              FontFamily="Segoe UI">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+    </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="32,18,32,32">
             <Grid Margin="0,0,0,22">
@@ -85,6 +88,41 @@
                             <TextBlock Text="Rosa" Foreground="{DynamicResource TextMutedBrush}" FontSize="9"/>
                         </RadioButton>
                     </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}" Padding="22" Margin="0,16,0,0">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                        <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource AccentSoftBrush}">
+                            <TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                       Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Margin="12,0,0,0">
+                            <TextBlock Text="Memória RGB" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="Configure o controle de iluminação dos módulos de memória."
+                                       FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border Visibility="{Binding IsXpgMemoryInstalled, Converter={StaticResource BooleanToVisibilityConverter}}"
+                            Background="{DynamicResource ControlInsetBrush}" CornerRadius="9" Padding="10" Margin="0,0,0,10">
+                        <TextBlock Text="{Binding RamRgbDetectionStatus}" FontSize="9"
+                                   Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
+                    </Border>
+
+                    <Border Visibility="{Binding IsRamRgbControlAvailable, Converter={StaticResource BooleanToVisibilityConverter}}"
+                            Background="{DynamicResource ControlInsetBrush}" CornerRadius="9" Padding="10">
+                        <StackPanel>
+                            <CheckBox IsChecked="{Binding RamRgbControlEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      Foreground="{DynamicResource TextPrimaryBrush}" FontSize="10">
+                                <TextBlock Text="Permitir controle RGB das memórias"/>
+                            </CheckBox>
+                            <TextBlock Text="Acessa somente controladores ENE identificados e registradores de iluminação; não grava dados SPD nem configurações permanentes."
+                                       FontSize="9" Foreground="{DynamicResource TextMutedBrush}" Margin="22,4,0,0"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
 

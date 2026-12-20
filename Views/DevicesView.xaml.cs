@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using PrismOS.Models;
 using PrismOS.ViewModels;
@@ -11,13 +12,26 @@ public partial class DevicesView : UserControl
         InitializeComponent();
     }
 
-    private void SceneSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void RemoveDevice_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is ComboBox { DataContext: LightingDevice device, SelectedValue: string sceneId } &&
-            DataContext is DevicesViewModel viewModel &&
-            device.SceneId != sceneId)
+        if (sender is not Button { DataContext: LightingDevice device } ||
+            DataContext is not DevicesViewModel viewModel)
         {
-            viewModel.AssignScene(device, sceneId);
+            return;
+        }
+
+        var dialog = new ConfirmationDialog(
+            "Remover dispositivo?",
+            $"Deseja remover {device.Name} da lista de dispositivos?",
+            "Remover");
+        if (Window.GetWindow(this) is { } owner)
+        {
+            dialog.Owner = owner;
+        }
+
+        if (dialog.ShowDialog() == true)
+        {
+            viewModel.RemoveDevice(device);
         }
     }
 }

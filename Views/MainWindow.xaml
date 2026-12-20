@@ -44,11 +44,11 @@
                                 <TextBlock Text="Visão geral" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button x:Name="ScenesNavButton" Background="{DynamicResource NavActiveBrush}" Foreground="{DynamicResource NavActiveTextBrush}" Style="{StaticResource NavButtonStyle}" Click="ShowScenes_Click">
+                        <Button x:Name="LightingNavButton" Background="{DynamicResource NavActiveBrush}" Foreground="{DynamicResource NavActiveTextBrush}" Style="{StaticResource NavButtonStyle}" Click="ShowLighting_Click">
                             <StackPanel Orientation="Horizontal">
-                                <Border x:Name="ScenesNavIndicator" Width="3" Height="20" Background="{DynamicResource NavIndicatorBrush}" CornerRadius="2" Margin="0,0,10,0"/>
+                                <Border x:Name="LightingNavIndicator" Width="3" Height="20" Background="{DynamicResource NavIndicatorBrush}" CornerRadius="2" Margin="0,0,10,0"/>
                                 <TextBlock Text="&#xE734;" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="29" VerticalAlignment="Center"/>
-                                <TextBlock Text="Cenas" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                <TextBlock Text="Iluminação" VerticalAlignment="Center" FontWeight="SemiBold"/>
                             </StackPanel>
                         </Button>
                         <Button x:Name="DevicesNavButton" Style="{StaticResource NavButtonStyle}" Click="ShowDevices_Click">
@@ -99,7 +99,7 @@
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="25,0,0,0">
                         <TextBlock Text="PrismOS" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
                         <TextBlock Text="  /  " FontSize="11" Foreground="{DynamicResource SeparatorBrush}"/>
-                        <TextBlock x:Name="PageTitle" Text="Cenas" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                        <TextBlock x:Name="PageTitle" Text="Iluminação" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
                         <Button Width="38" Height="34" Content="&#xE921;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Background="Transparent" BorderThickness="0" Click="Minimize_Click"/>
@@ -110,7 +110,7 @@
 
                 <Grid Grid.Row="1">
                     <views:OverviewView x:Name="OverviewPage" Visibility="Collapsed"/>
-                    <views:ScenesView x:Name="ScenesPage"/>
+                    <views:LightingView x:Name="LightingPage"/>
                     <views:DevicesView x:Name="DevicesPage" Visibility="Collapsed"/>
                     <views:SettingsView x:Name="SettingsPage" Visibility="Collapsed"/>
                 </Grid>

@@ -1,0 +1,66 @@
+<UserControl x:Class="PrismOS.Views.Controls.DeviceTypeIcon"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource IconForegroundBrush}">
+    <Viewbox Stretch="Uniform">
+        <Grid Width="48" Height="48">
+            <Canvas x:Name="MotherboardIcon" Visibility="Collapsed">
+                <Path Data="M8,3 H29 L41,15 V45 H8 Z" Fill="Transparent"
+                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      StrokeThickness="2.4" StrokeLineJoin="Round"/>
+                <Rectangle Canvas.Left="14" Canvas.Top="14" Width="14" Height="14" RadiusX="2" RadiusY="2"
+                           Fill="Transparent" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           StrokeThickness="2"/>
+                <Path Data="M32,20 H37 M32,25 H37 M32,30 H37 M14,33 V39 H19 M23,33 V39 H28"
+                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Canvas>
+
+            <Canvas x:Name="MemoryIcon" Visibility="Collapsed">
+                <Rectangle Canvas.Left="4" Canvas.Top="12" Width="40" Height="22" RadiusX="3" RadiusY="3"
+                           Fill="Transparent" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           StrokeThickness="2.4"/>
+                <Rectangle Canvas.Left="9" Canvas.Top="17" Width="5" Height="10" RadiusX="1" RadiusY="1"
+                           Fill="Transparent" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           StrokeThickness="1.7"/>
+                <Rectangle Canvas.Left="17" Canvas.Top="17" Width="5" Height="10" RadiusX="1" RadiusY="1"
+                           Fill="Transparent" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           StrokeThickness="1.7"/>
+                <Rectangle Canvas.Left="25" Canvas.Top="17" Width="5" Height="10" RadiusX="1" RadiusY="1"
+                           Fill="Transparent" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           StrokeThickness="1.7"/>
+                <Rectangle Canvas.Left="33" Canvas.Top="17" Width="5" Height="10" RadiusX="1" RadiusY="1"
+                           Fill="Transparent" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           StrokeThickness="1.7"/>
+                <Path Data="M9,35 V40 M15,35 V40 M21,35 V40 M27,35 V40 M33,35 V40 M39,35 V40"
+                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      StrokeThickness="1.8"/>
+            </Canvas>
+
+            <Canvas x:Name="MouseIcon" Visibility="Collapsed">
+                <Ellipse Canvas.Left="11" Canvas.Top="3" Width="26" Height="42" Fill="Transparent"
+                         Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                         StrokeThickness="2.4"/>
+                <Path Data="M24,4 V17 M18,17 H30"
+                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Canvas>
+
+            <Canvas x:Name="KeyboardIcon" Visibility="Collapsed">
+                <Rectangle Canvas.Left="3" Canvas.Top="11" Width="42" Height="27" RadiusX="4" RadiusY="4"
+                           Fill="Transparent" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                           StrokeThickness="2.4"/>
+                <Path Data="M9,17 H12 M17,17 H20 M25,17 H28 M33,17 H36 M8,23 H11 M15,23 H18 M22,23 H25 M29,23 H32 M36,23 H39 M14,30 H34"
+                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Canvas>
+
+            <Canvas x:Name="OtherIcon" Visibility="Visible">
+                <Path Data="M24,4 C15,4 10,10 10,18 C10,24 14,27 17,31 H31 C34,27 38,24 38,18 C38,10 33,4 24,4 Z M18,36 H30 M20,41 H28"
+                      Fill="Transparent"
+                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      StrokeThickness="2.4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Canvas>
+        </Grid>
+    </Viewbox>
+</UserControl>

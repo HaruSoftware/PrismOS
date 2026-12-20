@@ -22,6 +22,12 @@
     <SolidColorBrush x:Key="IconTileBrush" Color="#F0EBFF"/>
     <SolidColorBrush x:Key="IconForegroundBrush" Color="#704DDB"/>
     <SolidColorBrush x:Key="OnlineBrush" Color="#32A675"/>
+    <SolidColorBrush x:Key="WarningSoftBrush" Color="#FFF4DF"/>
+    <SolidColorBrush x:Key="WarningTextBrush" Color="#87520A"/>
+    <SolidColorBrush x:Key="WarningBorderBrush" Color="#E9CA8F"/>
+    <SolidColorBrush x:Key="OfflineChipBrush" Color="#FCEBED"/>
+    <SolidColorBrush x:Key="OfflineTextBrush" Color="#A43443"/>
+    <SolidColorBrush x:Key="OfflineBrush" Color="#D94C5B"/>
     <SolidColorBrush x:Key="AccentSoftBrush" Color="#F0EBFF"/>
     <SolidColorBrush x:Key="AccentTextBrush" Color="#6845D4"/>
     <SolidColorBrush x:Key="SecondaryTextBrush" Color="#73798D"/>

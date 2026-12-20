@@ -9,7 +9,7 @@
             <StackPanel Margin="0,0,0,22">
                 <TextBlock Text="RESUMO DO AMBIENTE" FontSize="9" Foreground="{DynamicResource TextMutedBrush}"/>
                 <TextBlock Text="Visão geral" FontSize="27" FontWeight="SemiBold" Margin="0,5,0,0"/>
-                <TextBlock Text="Acompanhe seus dispositivos e as cenas aplicadas."
+                <TextBlock Text="Acompanhe seus dispositivos e a iluminação global."
                            FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,5,0,0"/>
             </StackPanel>
 
@@ -25,14 +25,14 @@
                     <StackPanel>
                         <TextBlock Text="CONECTADOS" FontSize="9" Foreground="{DynamicResource TextMutedBrush}"/>
                         <TextBlock Text="{Binding ConnectedDeviceCount}" FontSize="26" FontWeight="SemiBold" Margin="0,7,0,0"/>
-                        <TextBlock Text="Prontos para receber cenas" FontSize="10" Foreground="{DynamicResource TextMutedBrush}"/>
+                        <TextBlock Text="Prontos para receber iluminação" FontSize="10" Foreground="{DynamicResource TextMutedBrush}"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardStyle}" Padding="17" Margin="10,0,0,0">
                     <StackPanel>
-                        <TextBlock Text="CENAS CONFIGURADAS" FontSize="9" Foreground="{DynamicResource TextMutedBrush}"/>
-                        <TextBlock Text="{Binding SceneCount}" FontSize="26" FontWeight="SemiBold" Margin="0,7,0,0"/>
-                        <TextBlock Text="{Binding AssignedDeviceCount, StringFormat={}{0} dispositivos com cena atribuída}"
+                        <TextBlock Text="EFEITO GLOBAL" FontSize="9" Foreground="{DynamicResource TextMutedBrush}"/>
+                        <TextBlock Text="{Binding AppliedEffectName}" FontSize="20" FontWeight="SemiBold" Margin="0,7,0,0"/>
+                        <TextBlock Text="{Binding AppliedDeviceCount, StringFormat={}{0} dispositivos conectados}"
                                    FontSize="10" Foreground="{DynamicResource TextMutedBrush}"/>
                     </StackPanel>
                 </Border>
@@ -43,7 +43,7 @@
                     <Grid Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Text="Estado dos dispositivos" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock Text="Conexão e cena escolhida para cada dispositivo"
+                            <TextBlock Text="Conexão e efeito global aplicado"
                                        FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0"/>
                         </StackPanel>
                         <TextBlock Text="{Binding TotalDeviceCount, StringFormat={}{0} no total}" FontSize="10"
@@ -65,10 +65,21 @@
                                             <TextBlock Text="{Binding Manufacturer}" FontSize="9"
                                                        Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"/>
                                         </StackPanel>
-                                        <TextBlock Grid.Column="1" Text="{Binding SceneName}" FontSize="10"
+                                        <TextBlock Grid.Column="1" Text="{Binding EffectName}" FontSize="10"
                                                    Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center"/>
                                         <TextBlock Grid.Column="2" Text="{Binding ConnectionLabel}" FontSize="10"
-                                                   Foreground="{DynamicResource StatusTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource StatusTextBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsConnected}" Value="False">
+                                                            <Setter Property="Foreground" Value="{DynamicResource OfflineTextBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </Grid>
                                 </Border>
                             </DataTemplate>

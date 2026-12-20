@@ -1,0 +1,155 @@
+<UserControl x:Class="PrismOS.Views.LightingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:PrismOS.Views.Controls"
+             Background="{DynamicResource CanvasBrush}"
+             Foreground="{DynamicResource TextPrimaryBrush}"
+             FontFamily="Segoe UI">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="32,18,32,32">
+            <StackPanel Margin="0,0,0,22">
+                <TextBlock Text="ILUMINAÇÃO DO AMBIENTE" FontSize="9" Foreground="{DynamicResource TextMutedBrush}"/>
+                <TextBlock Text="Iluminação" FontSize="27" FontWeight="SemiBold" Margin="0,5,0,0"/>
+                <TextBlock Text="Configure um único efeito global para todos os dispositivos adicionados e conectados."
+                           FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,5,0,0"/>
+            </StackPanel>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="0.9*"/>
+                    <ColumnDefinition Width="18"/>
+                    <ColumnDefinition Width="1.1*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource CardStyle}" Padding="20">
+                    <StackPanel>
+                        <TextBlock Text="Efeito global" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="As alterações serão aplicadas ao confirmar."
+                                   FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,18"/>
+
+                        <TextBlock Text="EFEITO" FontSize="9" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,6"/>
+                        <ComboBox ItemsSource="{Binding EffectOptions}" DisplayMemberPath="Name" SelectedValuePath="Effect"
+                                  SelectedValue="{Binding Effect, Mode=TwoWay}"
+                                  Background="{DynamicResource ControlInsetBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                                  BorderBrush="{DynamicResource ControlBorderBrush}" Padding="9,7" FontSize="11"/>
+
+                        <TextBlock Text="MODO DE COR" FontSize="9" Foreground="{DynamicResource TextMutedBrush}"
+                                   Margin="0,16,0,6"
+                                   Visibility="{Binding CanChooseColorMode, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        <ComboBox ItemsSource="{Binding ColorModeOptions}" DisplayMemberPath="Name" SelectedValuePath="Mode"
+                                  SelectedValue="{Binding ColorMode, Mode=TwoWay}"
+                                  Background="{DynamicResource ControlInsetBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                                  BorderBrush="{DynamicResource ControlBorderBrush}" Padding="9,7" FontSize="11"
+                                  Visibility="{Binding CanChooseColorMode, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                        <TextBlock Text="{Binding ColorStatus}" FontSize="10" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextMutedBrush}" Margin="0,9,0,0"
+                                   Visibility="{Binding ShowColorStatus, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                        <Grid Margin="0,20,0,8">
+                            <StackPanel>
+                                <TextBlock Text="PERÍODO DO EFEITO (SEGUNDOS)" FontSize="9" Foreground="{DynamicResource TextMutedBrush}"/>
+                                <Slider Minimum="0.1" Maximum="10" Value="{Binding PeriodSeconds, UpdateSourceTrigger=PropertyChanged}"
+                                        IsMoveToPointEnabled="True" Margin="0,6,0,0" Foreground="{DynamicResource AccentBrush}"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding PeriodSeconds, StringFormat={}{0:0.0}s}" FontSize="11"
+                                       Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                        </Grid>
+
+                        <Grid Margin="0,14,0,0">
+                            <StackPanel>
+                                <TextBlock Text="INTENSIDADE" FontSize="9" Foreground="{DynamicResource TextMutedBrush}"/>
+                                <Slider Minimum="0" Maximum="100" Value="{Binding Alpha, UpdateSourceTrigger=PropertyChanged}"
+                                        IsMoveToPointEnabled="True" Margin="0,6,0,0" Foreground="{DynamicResource AccentBrush}"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Alpha, StringFormat={}{0}%}" FontSize="11"
+                                       Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="20">
+                    <StackPanel IsEnabled="{Binding IsColorEditable}">
+                        <Grid Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Cor da iluminação" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="A cor será usada pelos efeitos compatíveis."
+                                           FontSize="10" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding ColorHex}" FontSize="10" Foreground="{DynamicResource TextMutedBrush}"
+                                           VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                <Border Width="25" Height="25" CornerRadius="7" Background="{Binding ColorBrush}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <controls:ColorWheelPicker SelectedColor="{Binding Color, Mode=TwoWay}"
+                                                   HorizontalAlignment="Center"/>
+                        <TextBlock Text="PALETA RÁPIDA" FontSize="9"
+                                   Foreground="{DynamicResource TextMutedBrush}" Margin="0,14,0,7"/>
+                        <ItemsControl ItemsSource="{Binding ColorOptions}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Background="{Binding Brush}"
+                                            Command="{Binding DataContext.SelectColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" Cursor="Hand" Margin="0,0,9,0">
+                                        <Button.Style>
+                                            <Style TargetType="Button">
+                                                <Setter Property="Width" Value="31"/>
+                                                <Setter Property="Height" Value="31"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+                                                <Setter Property="BorderThickness" Value="1"/>
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border Background="{TemplateBinding Background}"
+                                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                                                    CornerRadius="8"/>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="BorderBrush" Value="White"/>
+                                                        <Setter Property="BorderThickness" Value="2"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource CardStyle}" Padding="16" Margin="0,16,0,0">
+                <Grid>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Configuração atualmente aplicada" FontSize="12" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding AppliedEffectName}" FontSize="10"
+                                   Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0"/>
+                        <TextBlock Text="{Binding AppliedColorHex}" FontSize="9"
+                                   Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"/>
+                        <TextBlock Text="{Binding AppliedDeviceCount, StringFormat={}{0} dispositivos conectados}"
+                                   FontSize="9" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <Button Content="Aplicar iluminação" Command="{Binding ApplyLightingCommand}"
+                            Background="{DynamicResource ActionAccentBrush}"
+                            BorderBrush="{DynamicResource ActionAccentBorderBrush}"
+                            Style="{StaticResource ActionButtonStyle}"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" Padding="18,9"/>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

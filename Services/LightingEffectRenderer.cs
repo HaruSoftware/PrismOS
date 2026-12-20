@@ -5,21 +5,21 @@ namespace PrismOS.Services;
 
 public static class LightingEffectRenderer
 {
-    public static Color[] Render(LightingScene scene, int ledCount, double elapsedSeconds)
+    public static Color[] Render(LightingSettings settings, int ledCount, double elapsedSeconds)
     {
-        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(settings);
         if (ledCount <= 0)
         {
             return [];
         }
 
-        var periodSeconds = Math.Clamp(scene.PeriodMilliseconds, 100, 60_000) / 1000d;
+        var periodSeconds = Math.Clamp(settings.PeriodMilliseconds, 100, 60_000) / 1000d;
         var phase = PositiveModulo(elapsedSeconds / periodSeconds, 1);
-        var baseColor = scene.Color;
-        var alpha = Math.Clamp(scene.Alpha, 0, 100) / 100d;
+        var baseColor = settings.Color;
+        var alpha = Math.Clamp(settings.Alpha, 0, 100) / 100d;
         var fullColor = ledCount > 1 &&
-                        scene.Effect == LightingEffect.Static &&
-                        scene.ColorMode == LightingColorMode.FullColor;
+                        settings.Effect == LightingEffect.Static &&
+                        settings.ColorMode == LightingColorMode.FullColor;
         var rendered = new Color[ledCount];
 
         for (var index = 0; index < ledCount; index++)
@@ -28,7 +28,7 @@ public static class LightingEffectRenderer
             var intensity = 1d;
             var color = fullColor ? FromHsv(position) : baseColor;
 
-            switch (scene.Effect)
+            switch (settings.Effect)
             {
                 case LightingEffect.Breathing:
                     intensity = 0.08 + 0.92 * (0.5 - 0.5 * Math.Cos(Math.Tau * phase));

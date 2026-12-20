@@ -21,6 +21,7 @@ public partial class MainWindow : Window
         _devicesViewModel = new DevicesViewModel(lightingService);
         DataContext = _lightingViewModel;
         DevicesPage.DataContext = _devicesViewModel;
+        SettingsPage.DataContext = _devicesViewModel;
 
         var themeService = new ThemeService(Application.Current);
         SettingsPage.ThemeSelected += themeService.SetTheme;
@@ -39,10 +40,10 @@ public partial class MainWindow : Window
         ShowPage(OverviewPage, "Visão geral", OverviewNavButton);
     }
 
-    private void ShowScenes_Click(object sender, RoutedEventArgs e)
+    private void ShowLighting_Click(object sender, RoutedEventArgs e)
     {
         _lightingViewModel.RefreshData();
-        ShowPage(ScenesPage, "Cenas", ScenesNavButton);
+        ShowPage(LightingPage, "Iluminação", LightingNavButton);
     }
 
     private void ShowDevices_Click(object sender, RoutedEventArgs e)
@@ -59,11 +60,11 @@ public partial class MainWindow : Window
     private void ShowPage(FrameworkElement page, string title, Button activeButton)
     {
         OverviewPage.Visibility = page == OverviewPage ? Visibility.Visible : Visibility.Collapsed;
-        ScenesPage.Visibility = page == ScenesPage ? Visibility.Visible : Visibility.Collapsed;
+        LightingPage.Visibility = page == LightingPage ? Visibility.Visible : Visibility.Collapsed;
         DevicesPage.Visibility = page == DevicesPage ? Visibility.Visible : Visibility.Collapsed;
         SettingsPage.Visibility = page == SettingsPage ? Visibility.Visible : Visibility.Collapsed;
         OverviewNavIndicator.Visibility = activeButton == OverviewNavButton ? Visibility.Visible : Visibility.Collapsed;
-        ScenesNavIndicator.Visibility = activeButton == ScenesNavButton ? Visibility.Visible : Visibility.Collapsed;
+        LightingNavIndicator.Visibility = activeButton == LightingNavButton ? Visibility.Visible : Visibility.Collapsed;
         DevicesNavIndicator.Visibility = activeButton == DevicesNavButton ? Visibility.Visible : Visibility.Collapsed;
         SettingsNavIndicator.Visibility = activeButton == SettingsNavButton ? Visibility.Visible : Visibility.Collapsed;
         PageTitle.Text = title;
@@ -96,7 +97,7 @@ public partial class MainWindow : Window
 
     private void ActivateNavigationButton(Button activeButton)
     {
-        foreach (var button in new[] { OverviewNavButton, ScenesNavButton, DevicesNavButton, SettingsNavButton })
+        foreach (var button in new[] { OverviewNavButton, LightingNavButton, DevicesNavButton, SettingsNavButton })
         {
             button.ClearValue(BackgroundProperty);
             button.ClearValue(ForegroundProperty);

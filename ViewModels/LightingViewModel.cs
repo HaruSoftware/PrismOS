@@ -53,7 +53,8 @@ public sealed class LightingViewModel : INotifyPropertyChanged
             new(LightingEffect.Rainbow, "Arco-íris"),
             new(LightingEffect.Pulse, "Pulsar"),
             new(LightingEffect.ColorCycle, "Ciclo de cores"),
-            new(LightingEffect.Comet, "Cometa")
+            new(LightingEffect.Comet, "Cometa"),
+            new(LightingEffect.Off, "Tudo apagado")
         ];
         ColorModeOptions =
         [
@@ -90,8 +91,9 @@ public sealed class LightingViewModel : INotifyPropertyChanged
 
     public string AppliedEffectName => _appliedSettings.EffectName;
 
-    public string AppliedColorHex =>
-        $"#{_appliedSettings.Color.R:X2}{_appliedSettings.Color.G:X2}{_appliedSettings.Color.B:X2}";
+    public string AppliedColorHex => _appliedSettings.Effect == LightingEffect.Off
+        ? "Apagado"
+        : $"#{_appliedSettings.Color.R:X2}{_appliedSettings.Color.G:X2}{_appliedSettings.Color.B:X2}";
 
     public LightingEffect Effect
     {
@@ -117,6 +119,7 @@ public sealed class LightingViewModel : INotifyPropertyChanged
             }
             OnPropertyChanged(nameof(CanChooseColorMode));
             OnPropertyChanged(nameof(IsColorEditable));
+            OnPropertyChanged(nameof(IsEffectTimingEnabled));
             OnPropertyChanged(nameof(ColorStatus));
             OnPropertyChanged(nameof(ShowColorStatus));
         }
@@ -181,11 +184,16 @@ public sealed class LightingViewModel : INotifyPropertyChanged
     public bool CanChooseColorMode => Effect == LightingEffect.Static;
 
     public bool IsColorEditable =>
+        Effect != LightingEffect.Off &&
         !IsAlwaysFullColorEffect(Effect) &&
         (Effect != LightingEffect.Static || ColorMode == LightingColorMode.Fixed);
 
+    public bool IsEffectTimingEnabled => Effect != LightingEffect.Off;
+
     public string ColorStatus => Effect switch
     {
+        LightingEffect.Off =>
+            "Este efeito desliga todos os LEDs; cor, período e intensidade não se aplicam.",
         LightingEffect.Rainbow or LightingEffect.ColorCycle =>
             "Este efeito usa o espectro de cores automaticamente.",
         _ when Effect != LightingEffect.Static =>

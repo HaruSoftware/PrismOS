@@ -137,7 +137,7 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
                 try
                 {
                     _polychromeController ??= AsrockPolychromeController.Connect(
-                        Path.Combine(AppContext.BaseDirectory, "Resources", "ThirdParty"));
+                        ThirdPartyResourceExtractor.EnsureExtracted());
                     if (!_ramDetectionAttempted)
                     {
                         _ramDetectionAttempted = true;
@@ -378,7 +378,7 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
         AsrockPolychromeController controller)
     {
         var spectrumEffect = settings.Effect is LightingEffect.Rainbow or LightingEffect.ColorCycle;
-        var colorSettings = settings.Effect == LightingEffect.Static
+        var colorSettings = settings.Effect is LightingEffect.Static or LightingEffect.Off
             ? settings
             : settings with { Effect = LightingEffect.Static, ColorMode = LightingColorMode.Fixed };
         var colors = spectrumEffect
@@ -395,6 +395,7 @@ public sealed class HardwareLightingService : ILightingService, IDisposable
         switch (settings.Effect)
         {
             case LightingEffect.Static:
+            case LightingEffect.Off:
                 controller.ApplyColors(colors);
                 break;
             case LightingEffect.Breathing:

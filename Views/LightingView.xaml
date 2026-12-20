@@ -48,7 +48,8 @@
                                    Foreground="{DynamicResource TextMutedBrush}" Margin="0,9,0,0"
                                    Visibility="{Binding ShowColorStatus, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
-                        <Grid Margin="0,20,0,8">
+                        <Grid Margin="0,20,0,8"
+                              Visibility="{Binding IsEffectTimingEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <StackPanel>
                                 <TextBlock Text="PERÍODO DO EFEITO (SEGUNDOS)" FontSize="9" Foreground="{DynamicResource TextMutedBrush}"/>
                                 <Slider Minimum="0.1" Maximum="10" Value="{Binding PeriodSeconds, UpdateSourceTrigger=PropertyChanged}"
@@ -58,7 +59,8 @@
                                        Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
                         </Grid>
 
-                        <Grid Margin="0,14,0,0">
+                        <Grid Margin="0,14,0,0"
+                              Visibility="{Binding IsEffectTimingEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <StackPanel>
                                 <TextBlock Text="INTENSIDADE" FontSize="9" Foreground="{DynamicResource TextMutedBrush}"/>
                                 <Slider Minimum="0" Maximum="100" Value="{Binding Alpha, UpdateSourceTrigger=PropertyChanged}"

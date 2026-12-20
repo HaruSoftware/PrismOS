@@ -175,7 +175,7 @@ internal sealed class EneDramRgbController
         var effect = GetEffect(settings.Effect);
         var colors = effect.UsesColorTable
             ? LightingEffectRenderer.Render(
-                settings.Effect == LightingEffect.Static
+                settings.Effect is LightingEffect.Static or LightingEffect.Off
                     ? settings
                     : settings with { Effect = LightingEffect.Static, ColorMode = LightingColorMode.Fixed },
                 controller.LedCount,
@@ -249,6 +249,7 @@ internal sealed class EneDramRgbController
             LightingEffect.Pulse => new(2, true),
             LightingEffect.ColorCycle => new(4, false),
             LightingEffect.Comet => new(9, true),
+            LightingEffect.Off => new(1, true),
             _ => new(1, true)
         };
 

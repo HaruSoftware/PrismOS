@@ -50,6 +50,9 @@ public static class LightingEffectRenderer
                     var distance = PositiveModulo(head - index, ledCount);
                     intensity = Math.Max(0.04, Math.Exp(-distance * 0.72));
                     break;
+                case LightingEffect.Off:
+                    intensity = 0;
+                    break;
             }
 
             var scale = alpha * intensity;

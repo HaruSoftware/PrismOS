@@ -23,6 +23,7 @@ public sealed record LightingSettings(
         LightingEffect.Pulse => "Pulsar",
         LightingEffect.ColorCycle => "Ciclo de cores",
         LightingEffect.Comet => "Cometa",
+        LightingEffect.Off => "Tudo apagado",
         _ => Effect.ToString()
     };
 }

@@ -9,7 +9,8 @@ public enum LightingEffect
     Pulse,
     ColorCycle,
     Sparkle,
-    Comet
+    Comet,
+    Off
 }
 
 public enum LightingColorMode
